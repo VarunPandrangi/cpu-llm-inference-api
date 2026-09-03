@@ -1,9 +1,5 @@
 # Optimized LLM Inference for Resource-Constrained Environments
 
-## Hackathon Submission by Team OptimizeAI
-
-This repository contains our hackathon submission for optimizing Large Language Model (LLM) inference in resource-constrained environments, specifically targeting systems with limited GPU capabilities or CPU-only configurations.
-
 ## Project Overview
 
 Our solution addresses the challenge of deploying LLMs on hardware with limited resources, such as the AMD Ryzen 9 6900HS system specified in the hackathon requirements. We've developed a comprehensive solution that includes:
