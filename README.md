@@ -33,3 +33,21 @@ Open [Swagger UI](http://127.0.0.1:8000/docs), authorize with your bearer token,
 ## Original benchmark
 
 [quantize_model.py](quantize_model.py), the [research notes](research_paper.md), and the [saved charts](benchmark_results.png) record the original TIPO-100M experiment. Optional bitsandbytes quantization depends on a compatible runtime. These measurements belong to the original experiment. The current DistilGPT2 service reports timing for each request.
+
+![Original CPU inference experiment results](benchmark_results.png)
+
+## Benchmark a running API
+
+```bash
+python test_client.py --requests 10 --max-tokens 24
+```
+
+The [benchmark client](README(test).md) reports round-trip p50 and p95 separately from model generation time after a warm-up request. Compare runs with the same model, prompt, token limit and hardware. DistilGPT2 is a text-completion model, so the sample endpoint takes a continuation prompt.
+
+```mermaid
+flowchart LR
+  A["HTTP request"] --> B["Bearer authentication and input validation"]
+  B --> C["Tokenize and cap input length"]
+  C --> D["CPU generation"]
+  D --> E["Continuation and server-side latency"]
+```
