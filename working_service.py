@@ -1,157 +1,115 @@
-from fastapi import FastAPI, Depends, HTTPException
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
-import time
+"""CPU text generation behind a small FastAPI service."""
+
 import logging
 import os
+import secrets
+import time
+from contextlib import asynccontextmanager
+from typing import Annotated
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, Field, StringConstraints
+
 logger = logging.getLogger(__name__)
+security = HTTPBearer(auto_error=False)
 
-# Initialize FastAPI app
-app = FastAPI(
-    title="LLM Inference API",
-    description="API for LLM inference on CPU",
-    version="1.0.0"
-)
 
-# Add CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# Security scheme
-security = HTTPBearer()
-
-# Valid API keys
-API_KEYS = ["demo-key-12345", "hackathon-key-67890", "test-key-abcdef"]
-
-# Request model
 class GenerateRequest(BaseModel):
-    prompt: str
-    max_tokens: int = 100
-    temperature: float = 0.7
+    prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+    max_tokens: int = Field(default=100, ge=1, le=256)
+    temperature: float = Field(default=0.7, gt=0, le=2)
 
-# Response model
+
 class GenerateResponse(BaseModel):
     text: str
     generation_time: float
     model_name: str
 
-# Use a guaranteed public model
-model_name = "distilgpt2"  # This is a small model that's publicly available
-tokenizer = None
-model = None
 
-@app.on_event("startup")
-async def startup_event():
-    global tokenizer, model
-    logger.info(f"Loading model: {model_name}")
-    start_time = time.time()
-    
-    try:
-        # Set HF_HUB_DISABLE_SYMLINKS_WARNING to suppress warnings
-        os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
-        
-        # Load tokenizer and model
-        tokenizer = AutoTokenizer.from_pretrained(model_name)
-        model = AutoModelForCausalLM.from_pretrained(
-            model_name,
-            torch_dtype=torch.float32,
-            device_map="cpu"
-        )
-        logger.info(f"Model loaded successfully in {time.time() - start_time:.2f} seconds")
-    except Exception as e:
-        logger.error(f"Failed to load model: {str(e)}")
-        raise
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    from transformers import AutoModelForCausalLM, AutoTokenizer
 
-# API key verification
-def verify_api_key(credentials: HTTPAuthorizationCredentials = Depends(security)):
-    if credentials.credentials not in API_KEYS:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid API key",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    return credentials.credentials
+    key = os.environ.get("LLM_API_KEY")
+    if not key:
+        raise RuntimeError("Set LLM_API_KEY before starting the inference service.")
+    model_name = os.environ.get("LLM_MODEL", "distilbert/distilgpt2")
+    app.state.api_key = key
+    app.state.model_name = model_name
+    app.state.tokenizer = AutoTokenizer.from_pretrained(model_name)
+    app.state.model = AutoModelForCausalLM.from_pretrained(model_name).eval()
+    yield
 
-# Root endpoint
+
+app = FastAPI(title="CPU LLM Inference API", version="1.0.0", lifespan=lifespan)
+
+
+def verify_api_key(
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(security)],
+):
+    if credentials is None or not secrets.compare_digest(
+        credentials.credentials.encode(), request.app.state.api_key.encode()
+    ):
+        raise HTTPException(401, "Invalid API key", headers={"WWW-Authenticate": "Bearer"})
+
+
 @app.get("/")
 def read_root():
-    return {
-        "message": "LLM Inference API",
-        "model": model_name,
-        "endpoints": {
-            "POST /generate": "Generate text from a prompt",
-            "GET /health": "Health check",
-            "GET /model/info": "Get model information"
-        }
-    }
+    return {"message": "CPU LLM Inference API", "docs": "/docs", "model": app.state.model_name}
 
-# Health check endpoint
+
 @app.get("/health")
 def health_check():
-    return {"status": "healthy", "model_loaded": model is not None}
+    return {"status": "healthy", "model_loaded": True}
 
-# Model info endpoint
-@app.get("/model/info")
-def model_info(api_key: str = Depends(verify_api_key)):
-    if model is None:
-        return {"error": "Model not loaded"}
-    
+
+@app.get("/model/info", dependencies=[Depends(verify_api_key)])
+def model_info(request: Request):
+    model = request.app.state.model
     return {
-        "name": model_name,
-        "parameters": "~82M",
-        "quantization": "None (full precision on CPU)",
-        "device": "CPU"
+        "name": request.app.state.model_name,
+        "parameters": model.num_parameters(),
+        "device": str(model.device),
     }
 
-# Text generation endpoint
-@app.post("/generate")
-def generate_text(request: GenerateRequest, api_key: str = Depends(verify_api_key)):
-    if model is None or tokenizer is None:
-        raise HTTPException(status_code=503, detail="Model not loaded")
-    
-    start_time = time.time()
-    
-    try:
-        # Tokenize input
-        inputs = tokenizer(request.prompt, return_tensors="pt")
-        
-        # Generate
-        with torch.no_grad():
-            output_sequences = model.generate(
-                input_ids=inputs["input_ids"],
-                max_length=inputs["input_ids"].shape[1] + request.max_tokens,
-                temperature=request.temperature,
-                do_sample=True,
-                pad_token_id=tokenizer.eos_token_id
-            )
-        
-        # Decode the generated tokens
-        generated_text = tokenizer.decode(output_sequences[0], skip_special_tokens=True)
-        
-        # Calculate generation time
-        generation_time = time.time() - start_time
-        
-        return {
-            "text": generated_text,
-            "generation_time": generation_time,
-            "model_name": model_name
-        }
-    except Exception as e:
-        logger.error(f"Error generating text: {str(e)}")
-        raise HTTPException(status_code=500, detail=f"Error generating text: {str(e)}")
 
-# Run the app
+@app.post("/generate", dependencies=[Depends(verify_api_key)])
+def generate_text(payload: GenerateRequest, request: Request) -> GenerateResponse:
+    import torch
+
+    start = time.perf_counter()
+    tokenizer = request.app.state.tokenizer
+    model = request.app.state.model
+    context_size = getattr(model.config, "max_position_embeddings", None) or 1024
+    input_limit = context_size - payload.max_tokens
+    if input_limit < 1:
+        raise HTTPException(422, "Requested generation exceeds the model context window.")
+
+    tokens = tokenizer(payload.prompt, return_tensors="pt", truncation=True, max_length=input_limit)
+    try:
+        with torch.inference_mode():
+            output = model.generate(
+                **tokens,
+                max_new_tokens=payload.max_tokens,
+                temperature=payload.temperature,
+                do_sample=True,
+                pad_token_id=tokenizer.eos_token_id,
+            )
+    except (RuntimeError, ValueError):
+        logger.exception("Generation failed")
+        raise HTTPException(500, "Generation failed")
+
+    generated = output[0, tokens["input_ids"].shape[-1]:]
+    return GenerateResponse(
+        text=tokenizer.decode(generated, skip_special_tokens=True),
+        generation_time=time.perf_counter() - start,
+        model_name=request.app.state.model_name,
+    )
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+
+    uvicorn.run(app, host="127.0.0.1", port=8000)

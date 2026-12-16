@@ -1,110 +1,35 @@
-# Optimized LLM Inference for Resource-Constrained Environments
+# CPU LLM Inference API
 
-## Project Overview
+A FastAPI project for running a small causal language model on CPU. The current service uses DistilGPT2 by default and lets callers set generation length and temperature. The repository also preserves the original quantization experiment and a simulated API for testing integrations without model weights.
 
-Our solution addresses the challenge of deploying LLMs on hardware with limited resources, such as the AMD Ryzen 9 6900HS system specified in the hackathon requirements. We've developed a comprehensive solution that includes:
+## Run locally
 
-1. A production-ready FastAPI service for LLM inference
-2. A React-based monitoring dashboard
-3. Comprehensive benchmarking and documentation
-
-## Key Features
-
-- **Optimized Model Selection**: We selected `KBlueLeaf/TIPO-100M`, a small, open-access LLM that can run efficiently on CPU-only hardware.
-- **Production-Ready API**: Our FastAPI service includes security features (API key authentication), rate limiting, and comprehensive observability.
-- **Real-time Monitoring**: The React dashboard provides visualization of key performance metrics.
-- **Containerization**: Docker and Docker Compose for easy deployment and scaling.
-- **Comprehensive Documentation**: Detailed research paper and benchmarking results.
-
-## Repository Structure
-
-```
-hackathon_submission/
-├── Dockerfile                  # Container definition for the LLM service
-├── docker-compose.yml          # Multi-container orchestration
-├── llm_service.py              # FastAPI service for LLM inference
-├── quantize_model.py           # Benchmarking and quantization script
-├── requirements.txt            # Python dependencies
-├── test_client.py              # Test client for the API
-├── prometheus.yml              # Prometheus configuration
-├── research_paper.md           # Detailed research paper
-├── architecture_diagram.png    # Solution architecture diagram
-├── benchmarking_process.png    # Benchmarking process diagram
-├── visualizations/             # Generated visualizations
-│   ├── benchmark_results.png
-│   └── benchmark_table.png
-├── llm-dashboard/              # React monitoring dashboard
-│   ├── public/
-│   ├── src/
-│   │   ├── App.jsx
-│   │   └── index.css
-│   └── package.json
-└── presentation/               # Presentation slides
-```
-
-## Getting Started
-
-### Prerequisites
-
-- Docker and Docker Compose
-- Python 3.11+ (for local development)
-- Node.js 16+ (for dashboard development)
-
-### Installation & Deployment
-
-1. Clone this repository:
-   ```bash
-   git clone https://github.com/optimizeai/llm-optimization-hackathon.git
-   cd llm-optimization-hackathon
-   ```
-
-2. Deploy with Docker Compose:
-   ```bash
-   docker-compose up -d
-   ```
-
-3. Access the services:
-   - LLM API: http://localhost:8000
-   - Monitoring Dashboard: http://localhost:3000
-   - Prometheus: http://localhost:9090
-
-### API Usage
+Use Python 3.11 or 3.12. The first run downloads the model from Hugging Face. The API key is a local value you choose.
 
 ```bash
-curl -X POST http://localhost:8000/generate \
-  -H "Authorization: Bearer hackathon-key-67890" \
-  -H "Content-Type: application/json" \
-  -d '{"prompt": "Explain quantum computing", "max_tokens": 100}'
+python -m pip install -r requirements.txt
+export LLM_API_KEY=local-demo-key
+python -m uvicorn working_service:app --host 127.0.0.1 --port 8000
 ```
 
-## Benchmarking Results
+In PowerShell, use `$env:LLM_API_KEY = 'local-demo-key'` in place of the `export` command. Set `LLM_MODEL` to select another compatible Hugging Face causal language model or local model directory.
 
-Our benchmarking shows that the `KBlueLeaf/TIPO-100M` model can be successfully loaded and run on a CPU-only system with 16GB RAM:
+Open [Swagger UI](http://127.0.0.1:8000/docs), authorize with your bearer token, and try `POST /generate` with:
 
-| Metric                   | Value                               |
-| :----------------------- | :---------------------------------- |
-| Model Name               | KBlueLeaf/TIPO-100M                 |
-| Quantization             | None (full precision on CPU)        |
-| Load Time                | 3.59 seconds                        |
-| Memory Usage (RSS)       | 700.83 MB                           |
-| Model Size (Estimated)   | 191.46 MB                           |
-| Average Inference Time   | 7.89 seconds                        |
-| Successful Inferences    | 5/5                                 |
+```json
+{"prompt": "Efficient inference on a CPU starts with", "max_tokens": 24, "temperature": 0.7}
+```
 
-## Future Work
+| Endpoint | Behavior |
+| --- | --- |
+| `GET /health` | Confirms startup and model availability |
+| `GET /model/info` | Returns the configured model, actual parameter count, and device |
+| `POST /generate` | Returns the generated continuation and generation time in seconds |
 
-- Explore CPU-specific quantization techniques (e.g., ONNX Runtime)
-- Implement model distillation to create even smaller, task-specific models
-- Enhance caching strategies to reduce redundant computations
-- Develop adaptive inference based on available system resources
-- Explore AMD ROCm support for GPU acceleration on AMD hardware
+## Offline integration demo
 
-## License
+`python -m uvicorn demo_api:app --host 127.0.0.1 --port 8000` starts a scripted API. Use `demo-key-12345` for its protected routes. Its responses and metrics are fixtures.
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+## Original benchmark
 
-## Acknowledgments
-
-- Hugging Face for providing access to open-source LLMs
-- FastAPI for the high-performance web framework
-- React for the frontend dashboard framework
+[quantize_model.py](quantize_model.py), the [research notes](research_paper.md), and the [saved charts](benchmark_results.png) record the original TIPO-100M experiment. Optional bitsandbytes quantization depends on a compatible runtime. These measurements belong to the original experiment. The current DistilGPT2 service reports timing for each request.
