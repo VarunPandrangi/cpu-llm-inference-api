@@ -4,6 +4,8 @@ A FastAPI project for running a small causal language model on CPU. The current 
 
 ## Run locally
 
+![CPU inference console showing a generated continuation and measured latency](docs/screenshots/fresh-cpu-workbench.jpg)
+
 Use Python 3.11 or 3.12. The first run downloads the model from Hugging Face. The API key is a local value you choose.
 
 ```bash
@@ -14,7 +16,7 @@ python -m uvicorn working_service:app --host 127.0.0.1 --port 8000
 
 In PowerShell, use `$env:LLM_API_KEY = 'local-demo-key'` in place of the `export` command. Set `LLM_MODEL` to select another compatible Hugging Face causal language model or local model directory.
 
-Open [Swagger UI](http://127.0.0.1:8000/docs), authorize with your bearer token, and try `POST /generate` with:
+Open the [inference console](http://127.0.0.1:8000/workbench) to send a prompt and see the configured model, CPU device, parameter count, and measured generation time. The console sends the key to the local API for the request and keeps it out of browser storage. For direct API testing, open [Swagger UI](http://127.0.0.1:8000/docs), authorize with your bearer token, and try `POST /generate` with:
 
 ```json
 {"prompt": "Efficient inference on a CPU starts with", "max_tokens": 24, "temperature": 0.7}

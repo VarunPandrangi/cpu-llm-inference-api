@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CPU Inference Console</title>
+<style>
+  :root { color-scheme:dark; --paper:#121827; --panel:#1a2438; --ink:#f0f4fc; --muted:#b8c5db; --accent:#bbcbff; --rule:#39465d; font:16px/1.5 system-ui,sans-serif; }
+  * { box-sizing:border-box; } body { background:var(--paper); color:var(--ink); margin:0; }
+  main { width:min(1240px,100%); margin:auto; padding:clamp(1rem,5vw,4rem); }
+  header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.75rem; padding-bottom:.85rem; border-bottom:1px solid var(--rule); }
+  header strong { font-size:1.05rem; letter-spacing:-.03em; }
+  a { color:var(--accent); text-underline-offset:.24em; }
+  h1 { font-weight:610; font-size:clamp(2.8rem,6.9vw,6.4rem); letter-spacing:-.079em; margin:0; line-height:.93; }
+  h2 { font-size:1.3rem; margin:0; letter-spacing:-.04em; }
+  .hero { display:grid; grid-template-columns:1.2fr .8fr; gap:1.5rem; padding:clamp(1.2rem,4.5vw,3rem) clamp(.9rem,4vw,2.2rem); background:radial-gradient(ellipse at 78% 32%,#374873,#1c2940 54%,#162137); border-bottom:2px solid #91a9e8; }
+  .hero p { color:var(--muted); max-width:42ch; margin:.75rem 0 0; }
+  .telemetry { display:grid; align-content:center; margin:0; }
+  .telemetry div { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:.35rem .65rem; border-bottom:1px solid #687a9b80; padding:.5rem 0; overflow-wrap:anywhere; }
+  dt,label { color:var(--muted); font-size:.84rem; }
+  dd { margin:0; font: .85rem ui-monospace,monospace; }
+  .work { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:1rem; }
+  .pane { min-width:0; padding:clamp(.95rem,2.4vw,1.55rem); background:var(--panel); border-top:1px solid var(--rule); }
+  .field { display:grid; gap:.35rem; margin-top:.8rem; }
+  input,textarea { width:100%; min-height:40px; padding:.55rem .65rem; background:#121b2b; color:var(--ink); border:1px solid #53627d; border-radius:4px; font:inherit; }
+  textarea { min-height:7.3rem; resize:vertical; }
+  .pair { display:grid; gap:.65rem; grid-template-columns:1fr 1fr; }
+  button { min-height:40px; padding:.45rem .8rem; border:1px solid var(--rule); border-radius:4px; color:var(--ink); background:#263652; font:600 .91rem system-ui; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:default; }
+  .primary { background:var(--accent); color:#17223e; margin-top:.85rem; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  .workspace-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; }
+  .output { min-height:11rem; margin:1rem 0; white-space:pre-wrap; overflow-wrap:anywhere; font: .92rem/1.65 ui-monospace,monospace; }
+  #status { color:#ffd6a9; min-height:1.5rem; font-size:.85rem; }
+  @media(max-width:720px) { .work,.hero { grid-template-columns:1fr; } .output { min-height:6rem; } }
+</style>
+</head>
+<body>
+<main>
+  <header><strong>CPU LLM Inference API</strong><a href="/docs">API reference ↗</a></header>
+  <section class="hero" aria-labelledby="heading">
+    <div><h1 id="heading">Inference console</h1><p>Send a text completion request and measure how long the local model takes on CPU.</p></div>
+    <dl class="telemetry">
+      <div><dt>Model</dt><dd id="model">Checking…</dd></div>
+      <div><dt>Device</dt><dd id="device">—</dd></div>
+      <div><dt>Parameters</dt><dd id="parameters">—</dd></div>
+      <div><dt>Last generation</dt><dd id="timing">—</dd></div>
+    </dl>
+  </section>
+
+  <div class="work">
+    <form class="pane" aria-labelledby="request-title">
+      <div class="workspace-head"><h2 id="request-title">Generation request</h2><button type="button" id="example">Use example</button></div>
+      <div class="field"><label for="key">Local API key</label><input id="key" type="password" required autocomplete="off"></div>
+      <div class="field"><label for="prompt">Prompt</label><textarea id="prompt" maxlength="4000" required></textarea></div>
+      <div class="pair">
+        <div class="field"><label for="tokens">Maximum new tokens</label><input id="tokens" type="number" min="1" max="256" step="1" value="32" required></div>
+        <div class="field"><label for="temperature">Temperature</label><input id="temperature" type="number" min=".01" max="2" step=".01" value=".7" required></div>
+      </div>
+      <button type="submit" id="generate" class="primary">Generate continuation</button>
+    </form>
+    <section class="pane" aria-labelledby="result-title">
+      <div class="workspace-head"><h2 id="result-title">Continuation</h2><button type="button" id="copy" disabled>Copy output</button></div>
+      <p id="status" role="status"></p>
+      <pre class="output" id="output" aria-live="polite">The generated text will appear here.</pre>
+    </section>
+  </div>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const form = document.querySelector('form');
+  const status = byId('status');
+  const output = byId('output');
+  const generate = byId('generate');
+  const copy = byId('copy');
+
+  fetch('/').then(response => response.json()).then(({model}) => {
+    byId('model').textContent = model;
+  }).catch(() => { byId('model').textContent = 'Unavailable'; });
+
+  byId('example').addEventListener('click', () => {
+    byId('prompt').value = 'Efficient inference on a CPU starts with';
+    (byId('key').value ? byId('prompt') : byId('key')).focus();
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (generate.disabled) return;
+    generate.disabled = true;
+    copy.disabled = true;
+    status.textContent = 'Generating on CPU…';
+    output.textContent = '';
+    byId('timing').textContent = '—';
+    const headers = {'Authorization': 'Bearer ' + byId('key').value.trim(), 'Content-Type':'application/json'};
+    const data = {prompt:byId('prompt').value.trim(),max_tokens:Number(byId('tokens').value),temperature:Number(byId('temperature').value)};
+    try {
+      const response = await fetch('/generate', {method:'POST',headers,body:JSON.stringify(data)});
+      if (response.status === 401) throw Error('The API key was rejected. Check the value configured on the local server.');
+      if (!response.ok) throw Error('Generation failed with HTTP ' + response.status + '.');
+      const result = await response.json();
+      output.textContent = result.text;
+      byId('timing').textContent = result.generation_time.toFixed(3) + ' s';
+      byId('model').textContent = result.model_name;
+      status.textContent = result.text ? 'Generation complete.' : 'The model returned an empty continuation.';
+      copy.disabled = !result.text;
+      const info = await fetch('/model/info', {headers})
+        .then(details => details.ok ? details.json() : null)
+        .catch(() => null);
+      if (info) {
+        byId('device').textContent = info.device.toUpperCase();
+        byId('parameters').textContent = new Intl.NumberFormat().format(info.parameters);
+      }
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      generate.disabled = false;
+    }
+  });
+
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(output.textContent);
+      status.textContent = 'Copied.';
+    } catch {
+      status.textContent = 'Copy was unavailable. Select the continuation to copy it manually.';
+    }
+  });
+</script>
+</body>
+</html>

@@ -5,9 +5,11 @@ import os
 import secrets
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -58,6 +60,11 @@ def verify_api_key(
 @app.get("/")
 def read_root():
     return {"message": "CPU LLM Inference API", "docs": "/docs", "model": app.state.model_name}
+
+
+@app.get("/workbench", include_in_schema=False)
+def workbench():
+    return FileResponse(Path(__file__).with_name("workbench.html"), media_type="text/html")
 
 
 @app.get("/health")
