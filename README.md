@@ -1,5 +1,7 @@
 # CPU LLM Inference API
 
+[Workflow overview](#workflow-overview) · [Quick check](#quick-check) · [Screens and results](#screens-and-results)
+
 A FastAPI project for running a small causal language model on CPU. The current service uses DistilGPT2 by default and lets callers set generation length and temperature. The repository also preserves the original quantization experiment and a simulated API for testing integrations without model weights.
 
 ## Run locally
@@ -53,3 +55,29 @@ flowchart LR
   C --> D["CPU generation"]
   D --> E["Continuation and server-side latency"]
 ```
+
+## Workflow overview
+
+![CPU request workflow](docs/workflow.svg)
+
+1. Enter a prompt.
+2. Send an authorized request.
+3. Generate text on CPU.
+4. Read time and output.
+
+## Quick check
+
+1. Open the inference console.
+2. Enter the local API key.
+3. Select Use example.
+4. Generate a continuation.
+5. Check the device and elapsed time.
+6. Copy the output if you need it.
+
+**Expected result.** The console returns a continuation and an elapsed time. The model details show CPU as the device.
+
+**If the check fails.** If the API returns HTTP 401, check the key in the console. The key must match the server configuration. Allow time for the first model download.
+
+## Screens and results
+
+![Recorded data from the original CPU experiment](benchmark_table.png)
