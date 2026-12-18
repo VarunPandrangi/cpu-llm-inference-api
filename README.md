@@ -4,7 +4,7 @@ A FastAPI project for running a small causal language model on CPU. The current 
 
 ## Run locally
 
-![CPU inference console showing a generated continuation and measured latency](docs/screenshots/fresh-cpu-workbench.jpg)
+![CPU LLM Inference API showing local inference console](docs/screenshots/readme-preview.jpg)
 
 Use Python 3.11 or 3.12. The first run downloads the model from Hugging Face. The API key is a local value you choose.
 
