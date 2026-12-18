@@ -1,6 +1,6 @@
 # CPU LLM Inference API
 
-[Workflow overview](#workflow-overview) · [Quick check](#quick-check) · [Screens and results](#screens-and-results)
+[Workflow overview](#workflow-overview) · [Quick check](#quick-check)
 
 A FastAPI project for running a small causal language model on CPU. The current service uses DistilGPT2 by default and lets callers set generation length and temperature. The repository also preserves the original quantization experiment and a simulated API for testing integrations without model weights.
 
@@ -30,6 +30,10 @@ Open the [inference console](http://127.0.0.1:8000/workbench) to send a prompt a
 | `GET /model/info` | Returns the configured model, actual parameter count, and device |
 | `POST /generate` | Returns the generated continuation and generation time in seconds |
 
+The service checks the prompt length with the requested output length. If the total exceeds the model context window, the API returns HTTP 422. Shorten the prompt or request fewer new tokens.
+
+![Generate a continuation and review the measured CPU time.](docs/screenshots/fresh-cpu-workbench.jpg)
+
 ## Offline integration demo
 
 `python -m uvicorn demo_api:app --host 127.0.0.1 --port 8000` starts a scripted API. Use `demo-key-12345` for its protected routes. Its responses and metrics are fixtures.
@@ -38,7 +42,9 @@ Open the [inference console](http://127.0.0.1:8000/workbench) to send a prompt a
 
 [quantize_model.py](quantize_model.py), the [research notes](research_paper.md), and the [saved charts](benchmark_results.png) record the original TIPO-100M experiment. Optional bitsandbytes quantization depends on a compatible runtime. These measurements belong to the original experiment. The current DistilGPT2 service reports timing for each request.
 
-![Original CPU inference experiment results](benchmark_results.png)
+![Review the plots from the original quantization experiment.](benchmark_results.png)
+
+![Compare the recorded CPU measurements from the original experiment.](benchmark_table.png)
 
 ## Benchmark a running API
 
@@ -77,7 +83,3 @@ flowchart LR
 **Expected result.** The console returns a continuation and an elapsed time. The model details show CPU as the device.
 
 **If the check fails.** If the API returns HTTP 401, check the key in the console. The key must match the server configuration. Allow time for the first model download.
-
-## Screens and results
-
-![Recorded data from the original CPU experiment](benchmark_table.png)

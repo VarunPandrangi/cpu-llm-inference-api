@@ -94,7 +94,9 @@ def generate_text(payload: GenerateRequest, request: Request) -> GenerateRespons
     if input_limit < 1:
         raise HTTPException(422, "Requested generation exceeds the model context window.")
 
-    tokens = tokenizer(payload.prompt, return_tensors="pt", truncation=True, max_length=input_limit)
+    tokens = tokenizer(payload.prompt, return_tensors="pt", verbose=False)
+    if tokens["input_ids"].shape[-1] > input_limit:
+        raise HTTPException(422, "Shorten the prompt or request fewer new tokens.")
     try:
         with torch.inference_mode():
             output = model.generate(
