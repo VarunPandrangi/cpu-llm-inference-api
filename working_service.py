@@ -18,16 +18,23 @@ logger = logging.getLogger(__name__)
 security = HTTPBearer(auto_error=False)
 
 
+INSTRUCT_MODEL = "HuggingFaceTB/SmolLM2-135M-Instruct"
+INSTRUCT_REVISION = "12fd25f77366fa6b3b4b768ec3050bf629380bac"
+
+
 class GenerateRequest(BaseModel):
     prompt: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
     max_tokens: int = Field(default=100, ge=1, le=256)
-    temperature: float = Field(default=0.7, gt=0, le=2)
+    temperature: float = Field(default=0.7, ge=0, le=2, description="Zero selects greedy decoding.")
 
 
 class GenerateResponse(BaseModel):
     text: str
     generation_time: float
     model_name: str
+    prompt_tokens: int
+    generated_tokens: int
+    prompt_mode: str
 
 
 @asynccontextmanager
@@ -41,8 +48,15 @@ async def lifespan(app: FastAPI):
     app.state.api_key = key
     app.state.model_name = model_name
     app.state.generation_slot = Lock()
-    app.state.tokenizer = AutoTokenizer.from_pretrained(model_name)
-    app.state.model = AutoModelForCausalLM.from_pretrained(model_name).eval()
+    options = {"revision": INSTRUCT_REVISION} if model_name == INSTRUCT_MODEL else {}
+    app.state.tokenizer = AutoTokenizer.from_pretrained(model_name, **options)
+    default_mode = "instruction" if model_name == INSTRUCT_MODEL else "completion"
+    app.state.mode = os.environ.get("LLM_PROMPT_MODE", default_mode)
+    if app.state.mode not in {"instruction", "completion"}:
+        raise RuntimeError("LLM_PROMPT_MODE must be instruction or completion.")
+    if app.state.mode == "instruction" and not app.state.tokenizer.chat_template:
+        raise RuntimeError("Instruction mode requires a tokenizer with a chat template.")
+    app.state.model = AutoModelForCausalLM.from_pretrained(model_name, **options).eval()
     yield
 
 
@@ -61,7 +75,8 @@ def verify_api_key(
 
 @app.get("/")
 def read_root():
-    return {"message": "CPU LLM Inference API", "docs": "/docs", "model": app.state.model_name}
+    return {"message": "CPU LLM Inference API", "docs": "/docs", "model": app.state.model_name,
+            "prompt_mode": app.state.mode}
 
 
 @app.get("/workbench", include_in_schema=False)
@@ -84,6 +99,22 @@ def model_info(request: Request):
     }
 
 
+def encode_prompt(tokenizer, prompt, mode):
+    if mode == "instruction":
+        # Tokenize the template exactly once. Its control tokens consume context too.
+        return tokenizer.apply_chat_template(
+            [{"role": "user", "content": prompt}], add_generation_prompt=True,
+            tokenize=True, return_tensors="pt", return_dict=True,
+        )
+    return tokenizer(prompt, return_tensors="pt", verbose=False)
+
+
+def decoding_options(temperature):
+    if temperature == 0:
+        return {"do_sample": False}
+    return {"do_sample": True, "temperature": temperature, "top_p": 0.92}
+
+
 @app.post("/generate", dependencies=[Depends(verify_api_key)])
 def generate_text(payload: GenerateRequest, request: Request) -> GenerateResponse:
     import torch
@@ -96,7 +127,8 @@ def generate_text(payload: GenerateRequest, request: Request) -> GenerateRespons
     if input_limit < 1:
         raise HTTPException(422, "Requested generation exceeds the model context window.")
 
-    tokens = tokenizer(payload.prompt, return_tensors="pt", verbose=False)
+    mode = request.app.state.mode
+    tokens = encode_prompt(tokenizer, payload.prompt, mode)
     if tokens["input_ids"].shape[-1] > input_limit:
         raise HTTPException(422, f"Prompt has {tokens['input_ids'].shape[-1]} tokens. "
                                  f"Use at most {input_limit} tokens or request a shorter continuation.")
@@ -107,9 +139,10 @@ def generate_text(payload: GenerateRequest, request: Request) -> GenerateRespons
             output = model.generate(
                 **tokens,
                 max_new_tokens=payload.max_tokens,
-                temperature=payload.temperature,
-                do_sample=True,
-                pad_token_id=tokenizer.eos_token_id,
+                **decoding_options(payload.temperature),
+                repetition_penalty=1.08,
+                no_repeat_ngram_size=4 if mode == "completion" else 0,
+                pad_token_id=tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id,
             )
     except (RuntimeError, ValueError):
         logger.exception("Generation failed")
@@ -122,6 +155,9 @@ def generate_text(payload: GenerateRequest, request: Request) -> GenerateRespons
         text=tokenizer.decode(generated, skip_special_tokens=True),
         generation_time=time.perf_counter() - start,
         model_name=request.app.state.model_name,
+        prompt_tokens=tokens["input_ids"].shape[-1],
+        generated_tokens=len(generated),
+        prompt_mode=mode,
     )
 
 

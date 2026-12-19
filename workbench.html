@@ -39,7 +39,7 @@
 <main>
   <header><strong>CPU LLM Inference API</strong><a href="/docs">API reference ↗</a></header>
   <section class="hero" aria-labelledby="heading">
-    <div><h1 id="heading">Inference console</h1><p>Send a text completion request and measure how long the local model takes on CPU.</p></div>
+    <div><h1 id="heading">Inference console</h1><p id="intro">Send a text completion request and measure how long the local model takes on CPU.</p></div>
     <dl class="telemetry">
       <div><dt>Model</dt><dd id="model">Checking…</dd></div>
       <div><dt>Device</dt><dd id="device">—</dd></div>
@@ -55,7 +55,7 @@
       <div class="field"><label for="prompt">Prompt</label><textarea id="prompt" maxlength="4000" required></textarea></div>
       <div class="pair">
         <div class="field"><label for="tokens">Maximum new tokens</label><input id="tokens" type="number" min="1" max="256" step="1" value="32" required></div>
-        <div class="field"><label for="temperature">Temperature</label><input id="temperature" type="number" min=".01" max="2" step=".01" value=".7" required></div>
+        <div class="field"><label for="temperature">Temperature</label><input id="temperature" type="number" min="0" max="2" title="Use zero for greedy decoding" step=".01" value=".7" required></div>
       </div>
       <button type="submit" id="generate" class="primary">Generate continuation</button>
     </form>
@@ -74,12 +74,20 @@
   const generate = byId('generate');
   const copy = byId('copy');
 
-  fetch('/').then(response => response.json()).then(({model}) => {
+  let instruction = false;
+  fetch('/').then(response => response.json()).then(({model, prompt_mode}) => {
+    instruction = prompt_mode === 'instruction';
+    if (instruction) {
+      byId('intro').textContent = 'Give the local model an instruction. Set temperature to zero for repeatable output.';
+      byId('result-title').textContent = 'Response';
+      byId('temperature').value = '0';
+      generate.textContent = 'Generate response';
+    }
     byId('model').textContent = model;
   }).catch(() => { byId('model').textContent = 'Unavailable'; });
 
   byId('example').addEventListener('click', () => {
-    byId('prompt').value = 'Efficient inference on a CPU starts with';
+    byId('prompt').value = instruction ? 'What is the capital of France? Answer in one sentence.' : 'On a quiet afternoon, I walked into the library and found';
     (byId('key').value ? byId('prompt') : byId('key')).focus();
   });
 
@@ -104,7 +112,7 @@
       if (!response.ok) throw Error('Generation failed with HTTP ' + response.status + '.');
       const result = await response.json();
       output.textContent = result.text;
-      byId('timing').textContent = result.generation_time.toFixed(3) + ' s';
+      byId('timing').textContent = result.generation_time.toFixed(3) + ' s · ' + result.generated_tokens + ' tokens';
       byId('model').textContent = result.model_name;
       status.textContent = result.text ? 'Generation complete.' : 'The model returned an empty continuation.';
       copy.disabled = !result.text;
@@ -113,7 +121,7 @@
         .catch(() => null);
       if (info) {
         byId('device').textContent = info.device.toUpperCase();
-        byId('parameters').textContent = new Intl.NumberFormat().format(info.parameters);
+        byId('parameters').textContent = new Intl.NumberFormat('en-US').format(info.parameters);
       }
     } catch (error) {
       status.textContent = error.message;

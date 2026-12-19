@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Local inference lab</title>
+    <link rel="stylesheet" href="/studio.css" />
+  </head>
+  <body>
+    <header>
+      <strong
+        ><svg
+          viewBox="0 0 32 32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          aria-hidden="true"
+        >
+          <path d="M2 20V12M8 26V6M14 31V1M20 25V7M26 21V11M31 18V14" /></svg
+        >Local inference lab</strong
+      >
+      <span id="connection">Connecting</span><button id="clear">New chat</button
+      ><button id="save" disabled>Export</button><a href="/docs">API ↗</a>
+    </header>
+    <main>
+      <aside>
+        <h2>Run settings</h2>
+        <fieldset id="controls">
+          <label
+            >Local API key<input
+              id="key"
+              type="password"
+              autocomplete="off"
+              placeholder="Enter key"
+          /></label>
+          <label>Model<select id="model"></select></label>
+          <label
+            >Output<select id="format">
+              <option value="text">Plain text</option>
+              <option value="json_object">JSON object</option>
+              <option value="fields">Typed fields</option>
+            </select></label
+          >
+          <label
+            >Reply limit<input
+              id="limit"
+              type="number"
+              value="256"
+              min="1"
+              max="1024"
+              required
+          /></label>
+          <label id="schemaRow" hidden
+            >Fields · name:type
+            <textarea
+              id="fields"
+              rows="3"
+              aria-label="Typed fields"
+              maxlength="800"
+            >
+product:string, quantity:integer</textarea
+            >
+            <span>Use string, number, integer or boolean.</span></label
+          >
+          <label id="tempLabel"
+            >Temperature <output id="temp">0.0</output
+            ><input
+              id="temperature"
+              type="range"
+              min="0"
+              max="1.5"
+              step=".1"
+              value="0"
+          /></label>
+          <details>
+            <summary>System prompt</summary>
+            <textarea
+              id="system"
+              rows="4"
+              maxlength="2000"
+              aria-label="System prompt"
+              placeholder="Optional instructions"
+            ></textarea>
+          </details>
+        </fieldset>
+        <div id="hardware"></div>
+      </aside>
+      <article>
+        <div id="intro">
+          <canvas aria-hidden="true"></canvas>
+          <div class="eyebrow">Qwen3 / Local CPU</div>
+          <h1>One prompt.<span id="headline">Two precisions.</span></h1>
+          <p id="subtitle">
+            Compare 4-bit and 8-bit replies on the same machine. Inspect output,
+            latency and memory side by side.
+          </p>
+          <nav aria-label="Examples">
+            <button id="extract">Extract an order ↗</button
+            ><button id="compare">Compare offers ↗</button
+            ><button id="write">Draft a reply ↗</button>
+          </nav>
+        </div>
+        <div id="thread" hidden></div>
+        <form>
+          <p id="status" role="status"></p>
+          <div class="composer">
+            <textarea
+              id="prompt"
+              aria-label="Message"
+              rows="2"
+              maxlength="8000"
+              placeholder="Ask a question or choose an example above"
+            ></textarea>
+            <div class="row">
+              <span id="summary"></span
+              ><button id="send" disabled>Run ↑</button>
+            </div>
+          </div>
+          <footer>
+            Enter to run · Shift + Enter for a new line · Chat stays in this
+            tab. Check model answers before use.
+          </footer>
+        </form>
+      </article>
+    </main>
+    <script src="/studio.js"></script>
+  </body>
+</html>

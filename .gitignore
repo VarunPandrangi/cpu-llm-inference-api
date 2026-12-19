@@ -1,3 +1,7 @@
 __pycache__/
 .venv/
 .pytest_cache/
+*.gguf
+.env
+.env.*
+.local-venv/

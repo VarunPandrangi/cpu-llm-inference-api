@@ -1,0 +1,428 @@
+{
+  "revision": "afe8ad3577aa22500b3cd1c880f153b3b0e1cae8",
+  "threads": 6,
+  "platform": "Windows",
+  "python": "3.12.13",
+  "models": {
+    "qwen3-0.6b-q4": {
+      "bytes": 428970080,
+      "warmup": {
+        "prompt_tokens": 17,
+        "completion_tokens": 3,
+        "total_tokens": 20,
+        "metrics": {
+          "first_token_ms": 695.1,
+          "decode_tokens_per_second": 65.13,
+          "elapsed_ms": 725.8,
+          "model_load_ms": 630.2,
+          "process_rss_mib": 1219.9
+        }
+      },
+      "passed": 3,
+      "checks": [
+        {
+          "task": "geography",
+          "prompt": "What is the capital of Japan? Return just the city name.",
+          "expected": "Tokyo",
+          "response": "Tokyo",
+          "pass": true,
+          "finish_reason": "stop",
+          "prompt_tokens": 25,
+          "completion_tokens": 3,
+          "total_tokens": 28,
+          "metrics": {
+            "first_token_ms": 75.8,
+            "decode_tokens_per_second": 60.36,
+            "elapsed_ms": 109.0,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1222.3
+          }
+        },
+        {
+          "task": "arithmetic",
+          "prompt": "A box has 7 rows of 8 screws each. Return only the total number of screws.",
+          "expected": "56",
+          "response": "The total number of screws is calculated by multiplying the number of rows by the number of screws per row:\n\n$$\n7 \\text{ rows} \\times 8 \\text{ screws per row} = 56 \\text{ screws}\n$$\n\nSo, the total number of screws is **56**.",
+          "pass": false,
+          "finish_reason": "length",
+          "prompt_tokens": 32,
+          "completion_tokens": 64,
+          "total_tokens": 96,
+          "metrics": {
+            "first_token_ms": 107.2,
+            "decode_tokens_per_second": 63.99,
+            "elapsed_ms": 1091.8,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1224.9
+          }
+        },
+        {
+          "task": "copy",
+          "prompt": "Copy exactly the order ID from this note: Ship order ZX-2047 on Friday. Return only the ID.",
+          "expected": "ZX-2047",
+          "response": "ZX-2047",
+          "pass": true,
+          "finish_reason": "stop",
+          "prompt_tokens": 37,
+          "completion_tokens": 7,
+          "total_tokens": 44,
+          "metrics": {
+            "first_token_ms": 115.5,
+            "decode_tokens_per_second": 66.04,
+            "elapsed_ms": 206.3,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1226.9
+          }
+        },
+        {
+          "task": "classification",
+          "prompt": "Classify as delayed or on-time. Reply with only the label. Expected March 1, delivered March 5.",
+          "expected": "delayed",
+          "response": "on-time",
+          "pass": false,
+          "finish_reason": "stop",
+          "prompt_tokens": 36,
+          "completion_tokens": 3,
+          "total_tokens": 39,
+          "metrics": {
+            "first_token_ms": 112.0,
+            "decode_tokens_per_second": 59.26,
+            "elapsed_ms": 145.8,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1228.7
+          }
+        },
+        {
+          "task": "extraction",
+          "prompt": "Extract product and quantity as JSON from this request: We need 24 valves.",
+          "expected": {
+            "product": "valves",
+            "quantity": 24
+          },
+          "response": "{\n  \"product\": \"valves\",\n  \"quantity\": 24\n}",
+          "pass": true,
+          "finish_reason": "stop",
+          "prompt_tokens": 29,
+          "completion_tokens": 19,
+          "total_tokens": 48,
+          "metrics": {
+            "first_token_ms": 129.4,
+            "decode_tokens_per_second": 14.69,
+            "elapsed_ms": 1354.5,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1232.3
+          }
+        },
+        {
+          "task": "conversion",
+          "prompt": "Return JSON with the key grams and an integer value. Convert 2.5 kilograms to grams.",
+          "expected": {
+            "grams": 2500
+          },
+          "response": "{\n  \"grams\": 2500,\n  \"type\": \"integer\"\n}",
+          "pass": false,
+          "finish_reason": "stop",
+          "prompt_tokens": 32,
+          "completion_tokens": 20,
+          "total_tokens": 52,
+          "metrics": {
+            "first_token_ms": 124.5,
+            "decode_tokens_per_second": 15.91,
+            "elapsed_ms": 1318.6,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1233.6
+          }
+        }
+      ],
+      "probes": [
+        {
+          "prompt_tokens": 27,
+          "completion_tokens": 64,
+          "total_tokens": 91,
+          "metrics": {
+            "first_token_ms": 78.1,
+            "decode_tokens_per_second": 65.69,
+            "elapsed_ms": 1037.2,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1238.5
+          }
+        },
+        {
+          "prompt_tokens": 28,
+          "completion_tokens": 64,
+          "total_tokens": 92,
+          "metrics": {
+            "first_token_ms": 49.8,
+            "decode_tokens_per_second": 67.02,
+            "elapsed_ms": 989.9,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1240.4
+          }
+        },
+        {
+          "prompt_tokens": 28,
+          "completion_tokens": 64,
+          "total_tokens": 92,
+          "metrics": {
+            "first_token_ms": 47.3,
+            "decode_tokens_per_second": 65.51,
+            "elapsed_ms": 1009.1,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1242.3
+          }
+        }
+      ],
+      "typed_checks": [
+        {
+          "task": "extraction",
+          "fields": {
+            "product": "string",
+            "quantity": "integer"
+          },
+          "response": "{ \"product\": \"valves\", \"quantity\": 24 }",
+          "pass": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 16,
+          "total_tokens": 45,
+          "metrics": {
+            "first_token_ms": 116.3,
+            "decode_tokens_per_second": 17.08,
+            "elapsed_ms": 994.3,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1235.2
+          }
+        },
+        {
+          "task": "conversion",
+          "fields": {
+            "grams": "integer"
+          },
+          "response": "{\"grams\": 2500}",
+          "pass": true,
+          "prompt_tokens": 32,
+          "completion_tokens": 10,
+          "total_tokens": 42,
+          "metrics": {
+            "first_token_ms": 125.2,
+            "decode_tokens_per_second": 19.7,
+            "elapsed_ms": 582.1,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1236.4
+          }
+        }
+      ],
+      "median_first_token_ms": 49.8,
+      "median_decode_tps": 65.69
+    },
+    "qwen3-0.6b-q8": {
+      "bytes": 804753632,
+      "warmup": {
+        "prompt_tokens": 17,
+        "completion_tokens": 3,
+        "total_tokens": 20,
+        "metrics": {
+          "first_token_ms": 741.8,
+          "decode_tokens_per_second": 44.08,
+          "elapsed_ms": 787.2,
+          "model_load_ms": 602.7,
+          "process_rss_mib": 1185.5
+        }
+      },
+      "passed": 4,
+      "checks": [
+        {
+          "task": "geography",
+          "prompt": "What is the capital of Japan? Return just the city name.",
+          "expected": "Tokyo",
+          "response": "Tokyo",
+          "pass": true,
+          "finish_reason": "stop",
+          "prompt_tokens": 25,
+          "completion_tokens": 3,
+          "total_tokens": 28,
+          "metrics": {
+            "first_token_ms": 90.1,
+            "decode_tokens_per_second": 43.98,
+            "elapsed_ms": 135.6,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1187.6
+          }
+        },
+        {
+          "task": "arithmetic",
+          "prompt": "A box has 7 rows of 8 screws each. Return only the total number of screws.",
+          "expected": "56",
+          "response": "We are told that a box has **7 rows of 8 screws each**, and we need to **return only the total number of screws**.\n\n### Step-by-step:\n\n- There are **7 rows**.\n- Each row contains **8 screws**.\n\nSo, the total number of screws is:\n\n$$\n7",
+          "pass": false,
+          "finish_reason": "length",
+          "prompt_tokens": 32,
+          "completion_tokens": 64,
+          "total_tokens": 96,
+          "metrics": {
+            "first_token_ms": 129.8,
+            "decode_tokens_per_second": 41.86,
+            "elapsed_ms": 1634.9,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1190.2
+          }
+        },
+        {
+          "task": "copy",
+          "prompt": "Copy exactly the order ID from this note: Ship order ZX-2047 on Friday. Return only the ID.",
+          "expected": "ZX-2047",
+          "response": "ZX-2047",
+          "pass": true,
+          "finish_reason": "stop",
+          "prompt_tokens": 37,
+          "completion_tokens": 7,
+          "total_tokens": 44,
+          "metrics": {
+            "first_token_ms": 152.1,
+            "decode_tokens_per_second": 44.74,
+            "elapsed_ms": 286.2,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1192.5
+          }
+        },
+        {
+          "task": "classification",
+          "prompt": "Classify as delayed or on-time. Reply with only the label. Expected March 1, delivered March 5.",
+          "expected": "delayed",
+          "response": "on-time",
+          "pass": false,
+          "finish_reason": "stop",
+          "prompt_tokens": 36,
+          "completion_tokens": 3,
+          "total_tokens": 39,
+          "metrics": {
+            "first_token_ms": 135.5,
+            "decode_tokens_per_second": 41.28,
+            "elapsed_ms": 184.0,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1194.4
+          }
+        },
+        {
+          "task": "extraction",
+          "prompt": "Extract product and quantity as JSON from this request: We need 24 valves.",
+          "expected": {
+            "product": "valves",
+            "quantity": 24
+          },
+          "response": "{\n  \"product\": \"valves\",\n  \"quantity\": 24\n}",
+          "pass": true,
+          "finish_reason": "stop",
+          "prompt_tokens": 29,
+          "completion_tokens": 19,
+          "total_tokens": 48,
+          "metrics": {
+            "first_token_ms": 148.5,
+            "decode_tokens_per_second": 13.58,
+            "elapsed_ms": 1473.7,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1201.9
+          }
+        },
+        {
+          "task": "conversion",
+          "prompt": "Return JSON with the key grams and an integer value. Convert 2.5 kilograms to grams.",
+          "expected": {
+            "grams": 2500
+          },
+          "response": "{\n  \"grams\": 2500\n}",
+          "pass": true,
+          "finish_reason": "stop",
+          "prompt_tokens": 32,
+          "completion_tokens": 13,
+          "total_tokens": 45,
+          "metrics": {
+            "first_token_ms": 159.3,
+            "decode_tokens_per_second": 13.14,
+            "elapsed_ms": 1072.9,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1202.9
+          }
+        }
+      ],
+      "probes": [
+        {
+          "prompt_tokens": 27,
+          "completion_tokens": 64,
+          "total_tokens": 91,
+          "metrics": {
+            "first_token_ms": 107.5,
+            "decode_tokens_per_second": 43.26,
+            "elapsed_ms": 1563.7,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1210.1
+          }
+        },
+        {
+          "prompt_tokens": 28,
+          "completion_tokens": 64,
+          "total_tokens": 92,
+          "metrics": {
+            "first_token_ms": 71.2,
+            "decode_tokens_per_second": 43.9,
+            "elapsed_ms": 1506.4,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1212.0
+          }
+        },
+        {
+          "prompt_tokens": 28,
+          "completion_tokens": 64,
+          "total_tokens": 92,
+          "metrics": {
+            "first_token_ms": 71.8,
+            "decode_tokens_per_second": 41.27,
+            "elapsed_ms": 1598.2,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1213.9
+          }
+        }
+      ],
+      "typed_checks": [
+        {
+          "task": "extraction",
+          "fields": {
+            "product": "string",
+            "quantity": "integer"
+          },
+          "response": "{\"product\": \"valves\", \"quantity\": 24}",
+          "pass": true,
+          "prompt_tokens": 29,
+          "completion_tokens": 15,
+          "total_tokens": 44,
+          "metrics": {
+            "first_token_ms": 151.4,
+            "decode_tokens_per_second": 16.17,
+            "elapsed_ms": 1017.5,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1206.3
+          }
+        },
+        {
+          "task": "conversion",
+          "fields": {
+            "grams": "integer"
+          },
+          "response": "{ \"grams\": 2500 }",
+          "pass": true,
+          "prompt_tokens": 32,
+          "completion_tokens": 11,
+          "total_tokens": 43,
+          "metrics": {
+            "first_token_ms": 157.8,
+            "decode_tokens_per_second": 20.17,
+            "elapsed_ms": 653.7,
+            "model_load_ms": 0.0,
+            "process_rss_mib": 1208.1
+          }
+        }
+      ],
+      "median_first_token_ms": 71.8,
+      "median_decode_tps": 43.26
+    }
+  }
+}
