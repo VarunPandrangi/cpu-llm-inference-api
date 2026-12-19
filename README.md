@@ -30,7 +30,9 @@ Open the [inference console](http://127.0.0.1:8000/workbench) to send a prompt a
 | `GET /model/info` | Returns the configured model, actual parameter count, and device |
 | `POST /generate` | Returns the generated continuation and generation time in seconds |
 
-The service checks the prompt length with the requested output length. If the total exceeds the model context window, the API returns HTTP 422. Shorten the prompt or request fewer new tokens.
+The service checks the prompt length with the requested output length. If the total exceeds the model context window, the API returns HTTP 422. Shorten the prompt or request fewer new tokens. The workbench shows the token budget for the request.
+
+Each server process runs one generation at a time. A concurrent request receives HTTP 429. Wait for the number of seconds in the `Retry-After` header before you retry. Health checks remain available during generation.
 
 ![Generate a continuation and review the measured CPU time.](docs/screenshots/fresh-cpu-workbench.jpg)
 

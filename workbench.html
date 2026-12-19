@@ -94,8 +94,13 @@
     const headers = {'Authorization': 'Bearer ' + byId('key').value.trim(), 'Content-Type':'application/json'};
     const data = {prompt:byId('prompt').value.trim(),max_tokens:Number(byId('tokens').value),temperature:Number(byId('temperature').value)};
     try {
+      if (!data.prompt) throw Error('Enter a prompt before generating.');
       const response = await fetch('/generate', {method:'POST',headers,body:JSON.stringify(data)});
       if (response.status === 401) throw Error('The API key was rejected. Check the value configured on the local server.');
+      if ([422, 429].includes(response.status)) {
+        const {detail} = await response.json();
+        throw Error(typeof detail === 'string' ? detail : 'Check the prompt length, token limit and temperature.');
+      }
       if (!response.ok) throw Error('Generation failed with HTTP ' + response.status + '.');
       const result = await response.json();
       output.textContent = result.text;

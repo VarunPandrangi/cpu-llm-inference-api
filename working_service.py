@@ -6,6 +6,7 @@ import secrets
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from threading import Lock
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -39,6 +40,7 @@ async def lifespan(app: FastAPI):
     model_name = os.environ.get("LLM_MODEL", "distilbert/distilgpt2")
     app.state.api_key = key
     app.state.model_name = model_name
+    app.state.generation_slot = Lock()
     app.state.tokenizer = AutoTokenizer.from_pretrained(model_name)
     app.state.model = AutoModelForCausalLM.from_pretrained(model_name).eval()
     yield
@@ -96,7 +98,10 @@ def generate_text(payload: GenerateRequest, request: Request) -> GenerateRespons
 
     tokens = tokenizer(payload.prompt, return_tensors="pt", verbose=False)
     if tokens["input_ids"].shape[-1] > input_limit:
-        raise HTTPException(422, "Shorten the prompt or request fewer new tokens.")
+        raise HTTPException(422, f"Prompt has {tokens['input_ids'].shape[-1]} tokens. "
+                                 f"Use at most {input_limit} tokens or request a shorter continuation.")
+    if not request.app.state.generation_slot.acquire(blocking=False):
+        raise HTTPException(429, "The CPU is busy. Retry shortly.", headers={"Retry-After": "2"})
     try:
         with torch.inference_mode():
             output = model.generate(
@@ -109,6 +114,8 @@ def generate_text(payload: GenerateRequest, request: Request) -> GenerateRespons
     except (RuntimeError, ValueError):
         logger.exception("Generation failed")
         raise HTTPException(500, "Generation failed")
+    finally:
+        request.app.state.generation_slot.release()
 
     generated = output[0, tokens["input_ids"].shape[-1]:]
     return GenerateResponse(
