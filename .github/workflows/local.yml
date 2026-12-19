@@ -5,13 +5,23 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Install the CPU runtime
-        run: python -m pip install --only-binary llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu/ -r requirements-local.txt
+        env:
+          CMAKE_BUILD_PARALLEL_LEVEL: '3'
+          CMAKE_ARGS: '-DGGML_NATIVE=OFF -DGGML_CCACHE=OFF'
+        run: python -m pip install --no-binary llama-cpp-python -r requirements-local.txt
+      - name: Load native library and compile a typed grammar
+        run: |
+          python - <<'PY'
+          from engine import output_grammar
+          from local_chat import Format
+          assert output_grammar(Format(type="json_object", fields={"quantity": "integer"}))
+          PY
       - run: python -m unittest test_local_chat test_generation
       - run: node --check studio.js

@@ -19,7 +19,17 @@ $env:LLM_API_KEY | Set-Clipboard
 python local_chat.py --compare
 ```
 
-On Linux, activate the environment with `source .local-venv/bin/activate`. Use the same pip command. Set `LLM_API_KEY` with `export`. Copy the local key into the workbench.
+On Ubuntu, install a C++ toolchain and CMake first. The prebuilt 0.3.19 Linux wheel required musl on the Ubuntu runner. Compile the CPU extension against the system libraries instead.
+
+```bash
+python3.12 -m venv .local-venv
+source .local-venv/bin/activate
+CMAKE_BUILD_PARALLEL_LEVEL=3 python -m pip install --no-binary llama-cpp-python -r requirements-local.txt
+export LLM_API_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+python local_chat.py --compare
+```
+
+Use the value of `LLM_API_KEY` in the workbench. To supply a key you already have, set the environment variable before launch and skip the random key command.
 
 Open [127.0.0.1:8000](http://127.0.0.1:8000). Paste the key into **Local API key**. The app binds to loopback. It does not send prompts to a hosted model. The browser keeps chat history in memory. Exports include your messages and system prompt. They exclude the API key.
 
