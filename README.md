@@ -39,6 +39,8 @@ Open [127.0.0.1:8000](http://127.0.0.1:8000). Paste the key into **Local API key
 
 ## Compare replies
 
+![Screen recording of a typed order request on Q4 and Q8. Playback is accelerated.](docs/screenshots/lab.gif)
+
 1. Select **Compare Q4 + Q8**. Select **Extract an order**. Check the required field names and types.
 2. Select **Compare**. The lab runs both versions in sequence. It releases one model before it loads the other.
 3. Check each output against the source request. Select **Continue with Q8** or **Continue with Q4**. Ask which product you ordered.

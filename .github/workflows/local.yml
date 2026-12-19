@@ -4,19 +4,30 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install the CPU runtime
+          cache: pip
+          cache-dependency-path: requirements-local.txt
+      - name: Install the Windows CPU wheel
+        if: runner.os == 'Windows'
+        run: python -m pip install --only-binary llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu/ -r requirements-local.txt
+      - name: Build against Ubuntu system libraries
+        if: runner.os == 'Linux'
         env:
           CMAKE_BUILD_PARALLEL_LEVEL: '3'
           CMAKE_ARGS: '-DGGML_NATIVE=OFF -DGGML_CCACHE=OFF'
         run: python -m pip install --no-binary llama-cpp-python -r requirements-local.txt
       - name: Load native library and compile a typed grammar
+        shell: bash
         run: |
           python - <<'PY'
           from engine import output_grammar
