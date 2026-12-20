@@ -8,7 +8,7 @@ from unittest.mock import Mock
 
 from fastapi.testclient import TestClient
 
-from engine import Engine, Timing, chat_tokens, prepare
+from engine import ContextOverflow, Engine, Timing, chat_tokens, prepare
 from local_chat import ChatRequest, Message, create_app
 
 MODEL = "qwen3-0.6b-q4"
@@ -26,6 +26,8 @@ class FixtureEngine:
         pass
 
     def plan(self, request):
+        if request.messages[0].content == "long history":
+            raise ContextOverflow("Retry a shorter conversation.", 1)
         if request.messages[0].content == "oversize":
             raise ValueError("Prompt exceeds context")
         timing = Timing(time.perf_counter(), 0, 8)
@@ -65,6 +67,39 @@ class ProtocolTests(unittest.TestCase):
     def test_context_error_releases_slot(self):
         self.assertEqual(self.post(messages=[{"role": "user", "content": "oversize"}]).status_code, 422)
         self.assertEqual(self.post().json()["choices"][0]["message"]["content"], "hello 🌍")
+
+    def test_context_retry_suggests_only_whole_exchanges(self):
+        contents = ["policy", "first", "one", "second", "two", "current"]
+        roles = ["system", "user", "assistant", "user", "assistant", "user"]
+        messages = [Message(role=r, content=c) for r, c in zip(roles, contents)]
+        model = Mock()
+        model.tokenize.return_value = [1] * 200
+        # 3800 prompt tokens. One pair frees 1200. The boundary fits exactly.
+        self.assertEqual(len(chat_tokens(model, messages, 296)), 3800)
+        with self.assertRaises(ContextOverflow) as raised:
+            chat_tokens(model, messages, 297)
+        self.assertEqual(raised.exception.omit_turns, 1)
+        model.tokenize.return_value = [1] * 350
+        with self.assertRaises(ContextOverflow) as raised:
+            chat_tokens(model, messages, 800)
+        self.assertEqual(raised.exception.omit_turns, 2)
+        self.assertEqual([m.content for m in messages], contents)
+
+    def test_current_message_and_system_are_never_evicted(self):
+        model = Mock()
+        model.tokenize.return_value = [1] * 600
+        messages = [Message(role="system", content="keep"), Message(role="user", content="keep")]
+        with self.assertRaises(ContextOverflow) as raised:
+            chat_tokens(model, messages, 10)
+        self.assertEqual(raised.exception.omit_turns, 0)
+
+    def test_api_suggests_retry_and_can_serve_next_request(self):
+        history = [{"role": "user", "content": "long history"},
+                   {"role": "assistant", "content": "earlier reply"}, *BODY["messages"]]
+        result = self.post(messages=history, stream=True)
+        self.assertEqual(result.status_code, 422)
+        self.assertEqual(result.headers["X-Omit-Turns"], "1")
+        self.assertEqual(self.post().status_code, 200)
 
     def test_stream_matches_nonstreaming(self):
         result = self.post(stream=True, stream_options={"include_usage": True})

@@ -29,18 +29,42 @@ def prepare(name):
     return path
 
 
-def chat_tokens(model, messages):
+def chat_segments(model, messages):
     # Only the template can introduce control tokens. User text is always literal.
     def encode(text, special=False):
         return model.tokenize(text.encode("utf-8"), add_bos=False, special=special)
 
-    ids = []
     for message in messages:
-        ids.extend(encode(f"<|im_start|>{message.role}\n", True))
-        ids.extend(encode(message.content))
-        ids.extend(encode("<|im_end|>\n", True))
-    ids.extend(encode("<|im_start|>assistant\n<think>\n\n</think>\n\n", True))
-    return ids
+        yield (encode(f"<|im_start|>{message.role}\n", True)
+               + encode(message.content) + encode("<|im_end|>\n", True))
+    yield encode("<|im_start|>assistant\n<think>\n\n</think>\n\n", True)
+
+
+class ContextOverflow(ValueError):
+    """Explain the smallest safe retry without changing any messages."""
+
+    def __init__(self, detail, omit_turns=0):
+        super().__init__(detail)
+        self.omit_turns = omit_turns
+
+
+def chat_tokens(model, messages, max_tokens=0):
+    """Reserve output space. Suggest complete old pairs only, never remove them silently."""
+    segments = list(chat_segments(model, messages))
+    lengths = list(map(len, segments))
+    total = sum(lengths)
+    available = CONTEXT - max_tokens
+    if total <= available:
+        return [token for segment in segments for token in segment]
+
+    start = int(messages[0].role == "system")
+    remaining = total
+    detail = f"Prompt uses {total} tokens. The reply reserves {max_tokens} of {CONTEXT}."
+    for i in range(start, len(messages) - 1, 2):
+        remaining -= lengths[i] + lengths[i + 1]
+        if remaining <= available:
+            raise ContextOverflow(detail, (i - start) // 2 + 1)
+    raise ContextOverflow(detail + " Shorten the current message, system prompt or reply limit.")
 
 
 @dataclass
@@ -115,10 +139,7 @@ class Engine:
                                use_mmap=True, verbose=False)
             self.active = request.model
             load_ms = round((time.perf_counter() - started) * 1000, 1)
-        tokens = chat_tokens(self.model, request.messages)
-        if len(tokens) + request.max_tokens > CONTEXT:
-            raise ValueError(f"Prompt uses {len(tokens)} tokens. Reserve {request.max_tokens} for the reply. "
-                             f"Start a new chat or reduce the request to fit {CONTEXT} tokens.")
+        tokens = chat_tokens(self.model, request.messages, request.max_tokens)
         timing = Timing(started, load_ms, len(tokens))
         return timing, self.decode(request, tokens, timing)
 

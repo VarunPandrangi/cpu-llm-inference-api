@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from engine import CONTEXT, PRESETS, Engine, prepare
+from engine import CONTEXT, PRESETS, ContextOverflow, Engine, prepare
 
 logger = logging.getLogger(__name__)
 auth = HTTPBearer(auto_error=False)
@@ -147,6 +147,9 @@ def create_app(engine, key):
         try:
             try:
                 timing, source = await anyio.to_thread.run_sync(engine.plan, payload)
+            except ContextOverflow as exc:
+                headers = {"X-Omit-Turns": str(exc.omit_turns)} if exc.omit_turns else {}
+                raise HTTPException(422, str(exc), headers=headers) from exc
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from exc
             meta = {"id": "chatcmpl-" + uuid.uuid4().hex, "created": int(time.time()), "model": payload.model}

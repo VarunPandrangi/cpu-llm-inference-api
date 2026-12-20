@@ -50,6 +50,8 @@ Open [127.0.0.1:8000](http://127.0.0.1:8000). Paste the key into **Local API key
 
 [See the mobile layout](docs/screenshots/lab-mobile.jpg). The lab uses the non-thinking chat format for [Qwen3](https://huggingface.co/Qwen/Qwen3-0.6B). It counts the system message, conversation and template before generation. The context holds 4,096 tokens. Each reply can use up to 1,024 tokens. If a request exceeds the limit, the server returns HTTP 422 and keeps the history intact.
 
+**Recover a long conversation.** If an earlier exchange no longer fits, the lab offers to retry without the smallest number of old question and answer pairs. This is optional. The system prompt and current question always stay. The visible transcript and previous exports keep all completed turns. The active context changes only after a successful retry. API callers can read the suggested count from the `X-Omit-Turns` header on a 422 context error.
+
 ## Measured results
 
 | Qwen3 0.6B | File size | Median first token | Median decode rate | Strict checks | Typed JSON rerun |

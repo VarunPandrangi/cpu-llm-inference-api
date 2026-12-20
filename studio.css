@@ -386,6 +386,11 @@ form {
   overflow-wrap: anywhere;
   margin-bottom: 7px;
 }
+#retry {
+  color: var(--accent);
+  border-bottom: 1px solid currentColor;
+  margin-bottom: 12px;
+}
 #summary {
   font: 13px var(--mono);
   color: #c6c5c9;

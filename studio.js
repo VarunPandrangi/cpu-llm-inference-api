@@ -7,7 +7,26 @@ const field = (parent, tag, cls, text = "") => {
   parent.append(x);
   return x;
 };
-const setStatus = (t) => (el("status").textContent = t);
+const setStatus = (t) => {
+  el("status").textContent = t;
+  el("retry").hidden = true;
+};
+function offerRetry(count) {
+  const retry = el("retry");
+  if (!Number.isInteger(count) || count <= 0 || count * 2 > historyTurns.length)
+    return;
+  retry.textContent =
+    count === 1
+      ? "Retry without the oldest exchange"
+      : "Retry without the oldest " + count + " exchanges";
+  retry.hidden = false;
+  retry.onclick = () => submit(count);
+}
+for (const id of ["prompt", "system", "limit", "model", "format"]) {
+  el(id).addEventListener("input", () => {
+    if (!el("retry").hidden) setStatus("");
+  });
+}
 let models = [],
   historyTurns = [],
   records = [],
@@ -181,9 +200,11 @@ async function run(model, messages, parent, pair) {
   });
   if (!res.ok) {
     const d = (await res.json()).detail;
-    throw Error(
+    const error = Error(
       typeof d === "string" ? d : d?.[0]?.msg || "Check the request."
     );
+    error.omit = Number(res.headers.get("X-Omit-Turns"));
+    throw error;
   }
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "",
@@ -259,8 +280,12 @@ async function run(model, messages, parent, pair) {
   records.push({ ...payload, reply: text, usage, finish });
   return text;
 }
-form.onsubmit = async (e) => {
+form.onsubmit = (e) => {
   e.preventDefault();
+  submit(0);
+};
+
+async function submit(omitted) {
   if (controller) {
     controller.abort();
     return;
@@ -288,18 +313,52 @@ form.onsubmit = async (e) => {
   }
   const pair = el("model").value === "both",
     targets = pair ? models : [el("model").value];
-  const turns = [...historyTurns, { role: "user", content: prompt }],
+  const turns = [
+      ...historyTurns.slice(2 * omitted),
+      { role: "user", content: prompt },
+    ],
     system = el("system").value.trim();
   const messages = system
     ? [{ role: "system", content: system }, ...turns]
     : turns;
+  // Match the API envelope before sending a request for a token-level check.
+  let chars = messages.reduce(
+    (sum, m) => sum + Array.from(m.content).length,
+    0
+  );
+  let skip = 0;
+  while (messages.length - skip > 41 || chars > 32000) {
+    if (skip + 2 >= turns.length) {
+      setStatus("Shorten the current prompt before sending.");
+      return;
+    }
+    chars -=
+      Array.from(turns[skip].content).length +
+      Array.from(turns[skip + 1].content).length;
+    skip += 2;
+  }
+  if (skip) {
+    setStatus("This conversation is too long to send in full.");
+    offerRetry(omitted + skip / 2);
+    return;
+  }
+  setStatus("");
   controller = new AbortController();
   el("send").textContent = "Stop ■";
   el("clear").disabled = el("controls").disabled = el("prompt").disabled = true;
   el("intro").hidden = true;
   el("thread").hidden = false;
   const section = field(el("thread"), "section", "");
-  field(section, "small", "", "Your prompt");
+  field(
+    section,
+    "small",
+    "",
+    omitted
+      ? "Your prompt · earlier context reduced by " +
+          omitted +
+          (omitted === 1 ? " exchange" : " exchanges")
+      : "Your prompt"
+  );
   field(section, "div", "question", prompt);
   const results = field(section, "div", pair ? "pair" : "");
   section.scrollIntoView({ block: "start" });
@@ -326,6 +385,7 @@ form.onsubmit = async (e) => {
         ? "Stopped. Your prompt is ready to edit."
         : error.message
     );
+    if (error.omit) offerRetry(omitted + error.omit);
   } finally {
     controller = null;
     el("clear").disabled =
@@ -335,7 +395,7 @@ form.onsubmit = async (e) => {
     el("save").disabled = !records.length;
     summarize();
   }
-};
+}
 // Project a twisted bundle of closed loops through a perspective camera.
 const canvas = document.querySelector("canvas"),
   ctx = canvas.getContext("2d");
