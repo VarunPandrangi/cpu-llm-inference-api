@@ -1,4 +1,5 @@
 """Run without network access. Set LAB_MODEL_TEST=1 to use cached quantized weights."""
+
 import json
 import os
 import time
@@ -8,8 +9,23 @@ from unittest.mock import Mock
 
 from fastapi.testclient import TestClient
 
-from engine import ContextOverflow, Engine, Timing, chat_tokens, prepare
-from local_chat import ChatRequest, Message, create_app
+from engine import (
+    PRESETS,
+    ContextOverflow,
+    Engine,
+    Timing,
+    chat_tokens,
+    output_grammar,
+    prepare,
+)
+from evaluate_local import TASKS, TRANSFER, matches
+from local_chat import (
+    DIRECT_INSTRUCTION,
+    ChatRequest,
+    Message,
+    create_app,
+    select_models,
+)
 
 MODEL = "qwen3-0.6b-q4"
 BODY = {"model": MODEL, "messages": [{"role": "user", "content": "Hello"}]}
@@ -20,7 +36,9 @@ URL = "/v1/chat/completions"
 class FixtureEngine:
     active = None
     threads = 1
-    paths = {MODEL: Path(__file__)}
+
+    def __init__(self):
+        self.paths = {MODEL: Path(__file__)}
 
     def close(self):
         pass
@@ -44,6 +62,75 @@ class FixtureEngine:
         return timing, reply()
 
 
+class ComparisonTests(unittest.TestCase):
+    def test_comparison_presets_are_distinct_and_pinned(self):
+        self.assertEqual(len(select_models(False, None)), 1)
+        self.assertEqual(len(set(select_models(True, None))), 2)
+        for preset in PRESETS.values():
+            self.assertRegex(preset.revision, "^[a-f0-9]{40}$")
+            self.assertRegex(preset.sha256, "^[a-f0-9]{64}$")
+        for names in ([MODEL, MODEL], list(PRESETS)):
+            with self.assertRaises(ValueError):
+                select_models(False, names)
+
+    def test_direct_mode_keeps_custom_instructions_and_does_not_mutate_history(self):
+        req = ChatRequest(**BODY, response_style="direct")
+        self.assertEqual(req.render_messages()[0].content, DIRECT_INSTRUCTION)
+        self.assertEqual(len(req.messages), 1)
+        req.messages.insert(0, Message(role="system", content="Write in French."))
+        rendered = req.render_messages()
+        self.assertTrue(rendered[0].content.startswith("Write in French."))
+        self.assertEqual(req.messages[0].content, "Write in French.")
+        self.assertEqual(len(rendered), 2)
+        self.assertEqual(ChatRequest(**BODY).render_messages()[0].role, "user")
+
+    def test_chat_boundaries_follow_the_selected_tokenizer(self):
+        model = Mock()
+        model.token_bos.return_value = 42
+        model.tokenize.side_effect = lambda data, **kwargs: list(data)
+        messages = ChatRequest(**BODY).messages
+        lfm = chat_tokens(model, messages, family="lfm")
+        self.assertEqual(lfm[0], 42)
+        self.assertTrue(bytes(lfm).endswith(b"<|im_start|>assistant\n"))
+        self.assertNotIn(b"<think>", bytes(lfm))
+        self.assertTrue(bytes(chat_tokens(model, messages)).endswith(b"<think>\n\n</think>\n\n"))
+
+    def test_constrained_modes_pass_only_valid_labels_to_the_template(self):
+        req = ChatRequest(**BODY, response_format={"type": "choice", "choices": ["ready", "in transit"]})
+        self.assertIn("in transit", req.render_messages()[0].content)
+        self.assertIsNotNone(output_grammar(req.response_format))
+        integer = ChatRequest(**BODY, response_format={"type": "integer"})
+        self.assertIn("integer", integer.render_messages()[0].content)
+        self.assertIsNotNone(output_grammar(integer.response_format))
+
+    def test_published_results_match_raw_outputs(self):
+        report = json.loads(Path(__file__).with_name("local-results.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(report["models"]), set(PRESETS))
+        self.assertEqual(report["direct_instruction"], DIRECT_INSTRUCTION)
+        for name, data in report["models"].items():
+            self.assertEqual(PRESETS[name].revision, data["revision"])
+            for mode in [data, data["direct"]]:
+                for tasks, prefix in [(TASKS, ""), (TRANSFER, "additional_")]:
+                    cases = mode[prefix + "checks"]
+                    self.assertEqual([(c["task"], c["prompt"], c["expected"]) for c in cases], tasks)
+                    for case in cases:
+                        self.assertEqual(
+                            case["pass"], matches(case["response"], case["expected"], case["finish_reason"])
+                        )
+                    self.assertEqual(sum(c["pass"] for c in cases), mode[prefix + "passed"])
+
+    def test_benchmark_keeps_the_original_denominator_and_exact_answers(self):
+        self.assertEqual(len(TASKS), 6)
+        self.assertEqual(len(TRANSFER), 12)
+        self.assertEqual(len({t[1] for t in TASKS + TRANSFER}), 18)
+        self.assertFalse(matches("56 screws", "56", "stop"))
+        self.assertFalse(matches("56", "56", "length"))
+        self.assertTrue(matches(" DELAYED\n", "delayed", "stop"))
+        for response in ['{"qty":true}', '{"qty":1.0}', '{"qty":1,"qty":1}', '{"qty":1,"extra":0}']:
+            self.assertFalse(matches(response, {"qty": 1}, "stop"))
+        self.assertTrue(matches('{"qty":1}', {"qty": 1}, "stop"))
+
+
 class ProtocolTests(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(create_app(FixtureEngine(), "test-only"))
@@ -58,9 +145,15 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(self.post(model="unavailable").status_code, 404)
 
     def test_reject_unsupported_schemas_and_roles(self):
-        for fmt in [{"type": "json_object", "fields": {"x": "list"}},
-                    {"type": "text", "fields": {"x": "boolean"}},
-                    {"type": "json_object", "fields": {"$ref": "string"}}]:
+        for fmt in [
+            {"type": "choice"},
+            {"type": "choice", "choices": ["one", "one"]},
+            {"type": "choice", "choices": ["y", "bad\nline"]},
+            {"type": "integer", "choices": ["yes", "no"]},
+            {"type": "json_object", "fields": {"x": "list"}},
+            {"type": "text", "fields": {"x": "boolean"}},
+            {"type": "json_object", "fields": {"$ref": "string"}},
+        ]:
             self.assertEqual(self.post(response_format=fmt).status_code, 422)
         self.assertEqual(self.post(messages=BODY["messages"] * 2).status_code, 422)
 
@@ -94,8 +187,11 @@ class ProtocolTests(unittest.TestCase):
         self.assertEqual(raised.exception.omit_turns, 0)
 
     def test_api_suggests_retry_and_can_serve_next_request(self):
-        history = [{"role": "user", "content": "long history"},
-                   {"role": "assistant", "content": "earlier reply"}, *BODY["messages"]]
+        history = [
+            {"role": "user", "content": "long history"},
+            {"role": "assistant", "content": "earlier reply"},
+            *BODY["messages"],
+        ]
         result = self.post(messages=history, stream=True)
         self.assertEqual(result.status_code, 422)
         self.assertEqual(result.headers["X-Omit-Turns"], "1")
@@ -127,7 +223,7 @@ class ProtocolTests(unittest.TestCase):
     def test_split_unicode_tokens_are_not_corrupted(self):
         model = Mock()
         model.generate.return_value = (token for token in [1, 2, 0])
-        model.detokenize.side_effect = [bytes([0xf0, 0x9f]), bytes([0x8c, 0x8d])]
+        model.detokenize.side_effect = [bytes([0xF0, 0x9F]), bytes([0x8C, 0x8D])]
         model.token_eos.return_value = 0
         engine = Engine({})
         engine.model = model
@@ -143,7 +239,8 @@ class LocalWeightsTests(unittest.TestCase):
         engine = Engine({MODEL: prepare(MODEL)})
         with TestClient(create_app(engine, "test-only")) as client:
             payload = {
-                "model": MODEL, "messages": [{"role": "user", "content": "Convert 2.5 kilograms to grams."}],
+                "model": MODEL,
+                "messages": [{"role": "user", "content": "Convert 2.5 kilograms to grams."}],
                 "response_format": {"type": "json_object", "fields": {"grams": "integer"}},
             }
             result = client.post(URL, json=payload, headers=HEADERS).json()
@@ -151,3 +248,12 @@ class LocalWeightsTests(unittest.TestCase):
             obj = json.loads(result["choices"][0]["message"]["content"])
             self.assertEqual(list(obj), ["grams"])
             self.assertIs(type(obj["grams"]), int)
+            for fmt in [{"type": "integer"}, {"type": "choice", "choices": ["yes", "no"]}]:
+                result = client.post(
+                    URL, json={**BODY, "response_format": fmt, "max_tokens": 12}, headers=HEADERS
+                ).json()
+                answer = result["choices"][0]["message"]["content"]
+                if fmt["type"] == "choice":
+                    self.assertIn(answer, fmt["choices"])
+                else:
+                    self.assertRegex(answer, r"^-?(0|[1-9][0-9]*)$")

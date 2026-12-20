@@ -27,17 +27,19 @@ for (const id of ["prompt", "system", "limit", "model", "format"]) {
     if (!el("retry").hidden) setStatus("");
   });
 }
-let models = [],
+let labels = {},
+  models = [],
   historyTurns = [],
   records = [],
   controller = null,
   context = 0,
   comparisonHistory = null;
 function summarize() {
+  el("choiceRow").hidden = el("format").value !== "choice";
   el("schemaRow").hidden = el("format").value !== "fields";
   const pair = el("model").value === "both";
   el("summary").textContent =
-    (pair ? "Q4 + Q8" : el("model").value.slice(-2).toUpperCase()) +
+    (pair ? "Side by side" : labels[el("model").value]) +
     " · " +
     el("limit").value +
     " tokens";
@@ -47,19 +49,26 @@ function summarize() {
 async function setup() {
   const data = await fetch("/health").then((r) => r.json());
   models = data.models;
+  labels = data.labels;
   context = data.context;
   el("connection").textContent = "Local · " + data.threads + " threads";
   el("hardware").textContent =
     "llama.cpp / CPU · " + context.toLocaleString("en-US") + " token context";
-  if (models.length > 1) el("model").add(new Option("Compare Q4 + Q8", "both"));
-  else {
+  const names = models.map((m) => labels[m]);
+  el("lineup").textContent = names.join(" / ");
+  if (models.length > 1) {
+    el("model").add(new Option("Compare both", "both"));
+    if (names[0].split(" · ")[0] === names[1].split(" · ")[0]) {
+      el("headline").textContent = "Two precisions.";
+    }
+  } else {
     el("headline").textContent = "Local answers.";
     el("subtitle").textContent =
-      "Run Qwen3 on your CPU. Inspect the reply and see how fast each token arrives.";
+      "Run " +
+      names[0] +
+      " on your CPU. Check response time, memory use and output.";
   }
-  models.forEach((m) =>
-    el("model").add(new Option("Qwen3 0.6B · " + m.slice(-2).toUpperCase(), m))
-  );
+  models.forEach((m) => el("model").add(new Option(labels[m], m)));
   el("send").disabled = false;
   summarize();
 }
@@ -149,6 +158,23 @@ function measurements(parent, usage) {
 }
 function formatOptions() {
   const selected = el("format").value;
+  if (selected === "choice") {
+    const choices = el("choices")
+      .value.split(",")
+      .map((x) => x.trim());
+    if (
+      choices.length < 2 ||
+      choices.length > 32 ||
+      new Set(choices).size !== choices.length ||
+      choices.some((x) => !/^[a-zA-Z0-9][a-zA-Z0-9 _./-]{0,47}$/.test(x))
+    ) {
+      throw Error(
+        "Use 2–32 distinct labels, for example approved, rejected, pending."
+      );
+    }
+    return { type: "choice", choices };
+  }
+  if (selected === "direct") return { type: "text" };
   if (selected !== "fields") return { type: selected };
   const entries = el("fields")
     .value.split(",")
@@ -175,9 +201,9 @@ function formatOptions() {
 }
 async function run(model, messages, parent, pair) {
   const block = field(parent, "div", "result"),
-    label = model.slice(-2).toUpperCase();
-  field(block, "div", "model", "Qwen3 0.6B / " + label);
-  const json = el("format").value !== "text";
+    label = labels[model];
+  field(block, "div", "model", label);
+  const json = formatOptions().type === "json_object";
   const answer = field(block, "div", json ? "reply json" : "reply");
   const payload = {
     model,
@@ -185,6 +211,11 @@ async function run(model, messages, parent, pair) {
     temperature: Number(el("temperature").value),
     max_tokens: Number(el("limit").value),
     response_format: formatOptions(),
+    response_style: ["direct", "json_object", "integer", "choice"].includes(
+      el("format").value
+    )
+      ? "direct"
+      : "standard",
     stream: true,
     stream_options: { include_usage: true },
   };
@@ -243,6 +274,10 @@ async function run(model, messages, parent, pair) {
       valid = false;
     }
   }
+  if (payload.response_format.type === "choice")
+    valid = payload.response_format.choices.includes(text) && finish === "stop";
+  if (payload.response_format.type === "integer")
+    valid = /^-?(0|[1-9][0-9]*)$/.test(text) && finish === "stop";
   if (finish === "length" || !valid)
     field(
       block,
@@ -270,7 +305,8 @@ async function run(model, messages, parent, pair) {
       ];
       comparisonHistory = null;
       el("model").value = model;
-      el("format").value = "text";
+      if (payload.response_format.type !== "text")
+        el("format").value = "direct";
       summarize();
       document.querySelectorAll(".choose").forEach((b) => b.remove());
       setStatus("Using the " + label + " reply for follow-up questions.");

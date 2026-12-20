@@ -162,13 +162,16 @@ details {
 summary {
   cursor: pointer;
 }
+#choiceRow,
 #schemaRow {
   grid-column: 1/-1;
 }
+#choiceRow span,
 #schemaRow span {
   font-size: 12px;
   color: var(--muted);
 }
+#choices,
 #fields,
 #system {
   resize: vertical;

@@ -36,7 +36,10 @@
           <label>Model<select id="model"></select></label>
           <label
             >Output<select id="format">
+              <option value="direct">Direct answer</option>
               <option value="text">Plain text</option>
+              <option value="choice">Choose a label</option>
+              <option value="integer">Integer</option>
               <option value="json_object">JSON object</option>
               <option value="fields">Typed fields</option>
             </select></label
@@ -50,6 +53,18 @@
               max="1024"
               required
           /></label>
+          <label id="choiceRow" hidden
+            >Allowed labels
+            <textarea
+              id="choices"
+              rows="2"
+              maxlength="1600"
+              aria-label="Allowed labels"
+            >
+approved, rejected, pending</textarea
+            >
+            <span>Enter 2–32 labels separated by commas.</span>
+          </label>
           <label id="schemaRow" hidden
             >Fields · name:type
             <textarea
@@ -88,11 +103,11 @@ product:string, quantity:integer</textarea
       <article>
         <div id="intro">
           <canvas aria-hidden="true"></canvas>
-          <div class="eyebrow">Qwen3 / Local CPU</div>
-          <h1>One prompt.<span id="headline">Two precisions.</span></h1>
+          <div class="eyebrow" id="lineup">Local CPU</div>
+          <h1>One prompt.<span id="headline">Two models.</span></h1>
           <p id="subtitle">
-            Compare 4-bit and 8-bit replies on the same machine. Inspect output,
-            latency and memory side by side.
+            Compare two models on the same machine. Inspect output, latency and
+            memory side by side.
           </p>
           <nav aria-label="Examples">
             <button id="extract">Extract an order ↗</button

@@ -2,7 +2,7 @@
 
 [Run the lab](#run-the-lab) · [Compare replies](#compare-replies) · [Measured results](#measured-results) · [Call the API](#call-the-api) · [Transformers service](#transformers-service)
 
-Run the same prompt through two quantized versions of Qwen3 on your CPU. Inspect the output, time to first token, decode rate and process memory. Continue the conversation with either reply. Export the measurements and messages as JSON.
+Compare Qwen3.5, LiquidAI LFM2.5 and the original Qwen3 models on a local CPU. Inspect the output, time to first token, decode rate and process memory. Continue the conversation with either reply. Export the measurements and messages as JSON.
 
 ![Local inference lab with model controls, example tasks and a moving wire sculpture](docs/screenshots/lab-start.jpg)
 
@@ -33,39 +33,59 @@ Use the value of `LLM_API_KEY` in the workbench. To supply a key you already hav
 
 Open [127.0.0.1:8000](http://127.0.0.1:8000). Paste the key into **Local API key**. The app binds to loopback. It does not send prompts to a hosted model. The browser keeps chat history in memory. Exports include your messages and system prompt. They exclude the API key.
 
-- Omit `--compare` to download only Q4, about 429 MB. Q8 adds about 805 MB. The server checks both files against pinned digests from the [GGUF snapshot](https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/tree/afe8ad3577aa22500b3cd1c880f153b3b0e1cae8).
+**Choose a model.** The default command `python local_chat.py` starts Qwen3.5 4B. It had the most correct answers in this comparison. Allow about 2.74 GB for its download. Use `--compare` to add LFM2.5 1.2B, which decoded more than four times as fast on the test laptop. For a smaller installation, run `python local_chat.py --models lfm2.5-1.2b-q4`.
+
+The server downloads only the requested weights. It checks each file against a pinned SHA-256 digest. It loads one model at a time.
+
+| Model ID | GGUF download | Source |
+| --- | ---: | --- |
+| `lfm2.5-1.2b-q4` | 696 MB | [LiquidAI LFM2.5 Instruct · QAD Q4_0](https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct-GGUF/tree/8ed288026e23958ad9dfa92d53ed773a8eee7125) |
+| `qwen3.5-2b-q4` | 1,281 MB | [Qwen3.5 2B · Q4_K_M](https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/tree/f6d5376be1edb4d416d56da11e5397a961aca8ae) |
+| `qwen3.5-4b-q4` | 2,741 MB | [Qwen3.5 4B · Q4_K_M](https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/tree/e87f176479d0855a907a41277aca2f8ee7a09523) |
+| `qwen3-0.6b-q4`, `qwen3-0.6b-q8` | 429 MB, 805 MB | [Original Qwen3 comparison](https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/tree/afe8ad3577aa22500b3cd1c880f153b3b0e1cae8) |
+
+- Use `python local_chat.py --models qwen3-0.6b-q4 qwen3-0.6b-q8` to restore the original comparison. You can supply any one or two distinct IDs from the table.
 - Set `HF_HUB_OFFLINE=1` after the first download to use only cached files. The initial download needs internet access.
 - Use `--threads 4` to limit CPU usage. Use `--port 8010` if another app uses port 8000.
 
 ## Compare replies
 
-![Screen recording of a typed order request on Q4 and Q8. Playback is accelerated.](docs/screenshots/lab.gif)
+![Screen recording of a typed order request on two local models. Playback is accelerated.](docs/screenshots/lab.gif)
 
-1. Select **Compare Q4 + Q8**. Select **Extract an order**. Check the required field names and types.
-2. Select **Compare**. The lab runs both versions in sequence. It releases one model before it loads the other.
-3. Check each output against the source request. Select **Continue with Q8** or **Continue with Q4**. Ask which product you ordered.
+1. Select **Compare both**. Select **Extract an order**. Check the required field names and types.
+2. Select **Compare**. The lab runs both models in sequence. It releases one model before it loads the other.
+3. Check each output against the source request. Select **Continue with** under the preferred response. Ask which product you ordered.
 4. Select **Stop** during a long reply to cancel it. Edit the retained prompt or start a new chat.
 
 ![Both local models extract the product and quantity from an order](docs/screenshots/lab-compare.jpg)
 
-[See the mobile layout](docs/screenshots/lab-mobile.jpg). The lab uses the non-thinking chat format for [Qwen3](https://huggingface.co/Qwen/Qwen3-0.6B). It counts the system message, conversation and template before generation. The context holds 4,096 tokens. Each reply can use up to 1,024 tokens. If a request exceeds the limit, the server returns HTTP 422 and keeps the history intact.
+[See the mobile layout](docs/screenshots/lab-mobile.jpg). The lab uses the non-thinking chat format for Qwen. LFM2.5 uses its own start token and assistant prefix. The decoder starts each request with the supplied history. It counts the system message, conversation and template before generation. The context holds 4,096 tokens. Each reply can use up to 1,024 tokens. If a request exceeds the limit, the server returns HTTP 422 and keeps the history intact.
 
 **Recover a long conversation.** If an earlier exchange no longer fits, the lab offers to retry without the smallest number of old question and answer pairs. This is optional. The system prompt and current question always stay. The visible transcript and previous exports keep all completed turns. The active context changes only after a successful retry. API callers can read the suggested count from the `X-Omit-Turns` header on a 422 context error.
 
 ## Measured results
 
-| Qwen3 0.6B | File size | Median first token | Median decode rate | Strict checks | Typed JSON rerun |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Q4_0 | 429 MB | 49.8 ms | 65.69 tokens/s | 3/6 | 2/2 |
-| Q8_0 | 805 MB | 71.8 ms | 43.26 tokens/s | 4/6 | 2/2 |
+Qwen3.5 4B passed the original six checks in both modes. It passed 16 of 18 in Direct mode. It made two mistakes. It classified an early delivery as delayed. It added a coupon to the total instead of subtracting it. Check dates and amounts before you use a result.
 
-Q4 decoded faster on this machine. Both versions incorrectly marked a late shipment as on time. Both also failed to return only the requested number on the arithmetic task. Q4 added an extra field to the unit conversion. Specifying the required fields fixed that output. The last column repeats only the two JSON tasks with the same source prompts.
+| CPU model | Standard · original | Standard · extra | Direct · original | Direct · extra | Median first token | Tokens/s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Qwen3.5 4B Q4 | 6/6 | 8/12 | **6/6** | **10/12** | 797.7 ms | 8.87 |
+| LFM2.5 1.2B Q4 | 5/6 | 7/12 | 5/6 | 9/12 | 145.9 ms | 37.95 |
+| Qwen3.5 2B Q4 | 5/6 | 7/12 | 6/6 | 6/12 | 308.6 ms | 19.30 |
+| Qwen3 0.6B Q4 | 3/6 | 3/12 | 3/6 | 5/12 | 103.8 ms | 55.93 |
+| Qwen3 0.6B Q8 | 4/6 | 2/12 | 3/6 | 5/12 | 160.1 ms | 36.98 |
 
-Run `python evaluate_local.py` to regenerate the [full report](local-results.json). This downloads both versions if needed. It uses one warm-up per model and three longer text prompts for timing. All runs use six CPU threads and greedy decoding. The recorded machine used a Ryzen 9 6900HS on Windows. Timing varies with hardware, prompt length and cache state.
+![Individual task results by model and response mode](docs/benchmark.svg)
+
+**What changed?** Standard uses the user message with the model's own chat format. Direct adds one fixed system instruction for every task. The original user prompts, 64-token limit, greedy decoding and six reference answers stay the same. The twelve additional questions cover deadlines, quotes, missing data, extraction and arithmetic. We used these results to choose a default. They do not measure accuracy on unseen production traffic.
+
+**Check the evidence.** Read the [full report](local-results.json) for prompts, expected values, raw responses, finish reasons, file revisions and timing. All five models also passed both typed JSON reruns. Those two reruns do not count toward the 18 tasks. Text comparisons ignore case and outer whitespace. JSON checks reject duplicate keys, extra fields and mismatched value types. Truncated replies fail.
+
+Run `python evaluate_local.py` to rebuild the report. The full suite needs about 5.95 GB of model downloads. Use `python benchmark_chart.py` to refresh the chart. To check one preset, run `python evaluate_local.py --models qwen3.5-4b-q4`. This saves `selected-results.json` and keeps the full report intact.
+
+Each model ran on six CPU threads on a Windows laptop with a Ryzen 9 6900HS. The test used one warm-up and three longer standard text prompts for timing. Tokenizers differ, so equal token counts can represent different amounts of text. Timing varies with system load and hardware.
 
 **Read the measurements carefully.** First-token time starts before model selection. The interface reports model load time separately. Decode speed counts tokens after the first and includes a stop token if present. Process RSS measures resident memory for the whole server at the end of the run. It is not a peak or the model file size.
-
-The six checks cover one factual question, arithmetic, copying an ID, classification and two JSON requests. Plain answers must match after trimming and case folding. JSON must match the expected object. Truncated answers fail. The suite is too small to rank models for general use.
 
 ## Call the API
 
@@ -79,7 +99,7 @@ response = httpx.post(
     "http://127.0.0.1:8000/v1/chat/completions",
     headers={"Authorization": "Bearer " + os.environ["LLM_API_KEY"]},
     json={
-        "model": "qwen3-0.6b-q4",
+        "model": "qwen3.5-4b-q4",
         "messages": [{"role": "user", "content": "Extract product and quantity. We need 24 valves."}],
         "response_format": {
             "type": "json_object",
@@ -93,6 +113,13 @@ response.raise_for_status()
 result = response.json()
 print(result["choices"][0], result["usage"])
 ```
+
+### Control the response
+
+- **Direct answer** adds the same short system instruction to every prompt. The API selects it with `"response_style": "direct"`. Use **Plain text** or the default API style for explanations and drafting.
+- **Integer** allows only a signed or unsigned whole number. Set `"response_format": {"type": "integer"}`.
+- **Choose a label** limits the output to one item from your list. For example, use `"response_format": {"type": "choice", "choices": ["approved", "pending", "rejected"]}`. Supply 2 to 32 distinct labels.
+- **JSON object** allows any valid object. **Typed fields** specifies the exact keys and value types.
 
 The optional `fields` extension accepts 1 to 16 required fields. Use string, integer, number or boolean. A grammar restricts the next token during decoding. It cannot verify the meaning of a value. Check the finish reason before parsing output. A reply that stops at the token limit may contain incomplete JSON.
 
@@ -110,7 +137,7 @@ flowchart LR
   H --> I[Release CPU on completion or disconnect]
 ```
 
-Run `python -m unittest test_local_chat test_generation` to check the API without model downloads. Set `LAB_MODEL_TEST=1` to include a real Q4 typed-output test.
+Run `python -m unittest test_local_chat test_generation` to check the API without model downloads. Set `LAB_MODEL_TEST=1` to include a real Qwen3 0.6B Q4 test for typed JSON, integers and allowed labels.
 
 ## Transformers service
 

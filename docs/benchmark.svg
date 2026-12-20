@@ -1,0 +1,240 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1190 716" role="img">
+<title>Local inference checks by model and response mode</title>
+<desc>Each column is one task. Copper dots are correct and crosses are misses. The first six tasks are the original checks.</desc>
+<rect width="1190" height="716" rx="16" fill="#101114"/>
+<g font-family="system-ui, sans-serif" fill="#f6f3ea">
+<text x="30" y="46" font-size="29" fill="#f6f3ea" text-anchor="start">Which answers passed?</text>
+<text x="30" y="78" font-size="17" fill="#b2b4c0" text-anchor="start">Strict matches across 18 CPU tasks</text>
+<text x="323" y="112" font-size="14" fill="#ff9b66" text-anchor="start">ORIGINAL SIX</text>
+<text x="583" y="112" font-size="14" fill="#ff9b66" text-anchor="start">ADDITIONAL TWELVE</text>
+<text x="1128" y="112" font-size="14" fill="#ff9b66" text-anchor="middle">TOTAL</text>
+<text x="340" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">01</text>
+<text x="380" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">02</text>
+<text x="420" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">03</text>
+<text x="460" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">04</text>
+<text x="500" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">05</text>
+<text x="540" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">06</text>
+<text x="600" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">07</text>
+<text x="640" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">08</text>
+<text x="680" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">09</text>
+<text x="720" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">10</text>
+<text x="760" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">11</text>
+<text x="800" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">12</text>
+<text x="840" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">13</text>
+<text x="880" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">14</text>
+<text x="920" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">15</text>
+<text x="960" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">16</text>
+<text x="1000" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">17</text>
+<text x="1040" y="139" font-size="13" fill="#b2b4c0" text-anchor="middle">18</text>
+<path d="M30 156h1130" stroke="#33353a"/>
+<text x="30" y="208" font-size="17" fill="#f6f3ea" text-anchor="start">Qwen3.5 4B · Q4</text>
+<text x="221" y="192" font-size="15" fill="#b2b4c0" text-anchor="start">Standard</text>
+<circle cx="340" cy="187" r="8" fill="#ff9b66"/>
+<circle cx="380" cy="187" r="8" fill="#ff9b66"/>
+<circle cx="420" cy="187" r="8" fill="#ff9b66"/>
+<circle cx="460" cy="187" r="8" fill="#ff9b66"/>
+<circle cx="500" cy="187" r="8" fill="#ff9b66"/>
+<circle cx="540" cy="187" r="8" fill="#ff9b66"/>
+<path d="M595 182l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M635 182l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M675 182l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="720" cy="187" r="8" fill="#ff9b66"/>
+<circle cx="760" cy="187" r="8" fill="#ff9b66"/>
+<circle cx="800" cy="187" r="8" fill="#ff9b66"/>
+<circle cx="840" cy="187" r="8" fill="#ff9b66"/>
+<circle cx="880" cy="187" r="8" fill="#ff9b66"/>
+<circle cx="920" cy="187" r="8" fill="#ff9b66"/>
+<circle cx="960" cy="187" r="8" fill="#ff9b66"/>
+<circle cx="1000" cy="187" r="8" fill="#ff9b66"/>
+<path d="M1035 182l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<text x="1128" y="193" font-size="17" fill="#f6f3ea" text-anchor="middle">14/18</text>
+<text x="221" y="228" font-size="15" fill="#b2b4c0" text-anchor="start">Direct</text>
+<circle cx="340" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="380" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="420" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="460" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="500" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="540" cy="223" r="8" fill="#ff9b66"/>
+<path d="M595 218l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="640" cy="223" r="8" fill="#ff9b66"/>
+<path d="M675 218l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="720" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="760" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="800" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="840" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="880" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="920" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="960" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="1000" cy="223" r="8" fill="#ff9b66"/>
+<circle cx="1040" cy="223" r="8" fill="#ff9b66"/>
+<text x="1128" y="229" font-size="17" fill="#f6f3ea" text-anchor="middle">16/18</text>
+<path d="M30 254h1130" stroke="#33353a"/>
+<text x="30" y="306" font-size="17" fill="#f6f3ea" text-anchor="start">LFM2.5 1.2B · Q4</text>
+<text x="221" y="290" font-size="15" fill="#b2b4c0" text-anchor="start">Standard</text>
+<circle cx="340" cy="285" r="8" fill="#ff9b66"/>
+<path d="M375 280l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="420" cy="285" r="8" fill="#ff9b66"/>
+<circle cx="460" cy="285" r="8" fill="#ff9b66"/>
+<circle cx="500" cy="285" r="8" fill="#ff9b66"/>
+<circle cx="540" cy="285" r="8" fill="#ff9b66"/>
+<path d="M595 280l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M635 280l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M675 280l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="720" cy="285" r="8" fill="#ff9b66"/>
+<circle cx="760" cy="285" r="8" fill="#ff9b66"/>
+<circle cx="800" cy="285" r="8" fill="#ff9b66"/>
+<circle cx="840" cy="285" r="8" fill="#ff9b66"/>
+<circle cx="880" cy="285" r="8" fill="#ff9b66"/>
+<circle cx="920" cy="285" r="8" fill="#ff9b66"/>
+<circle cx="960" cy="285" r="8" fill="#ff9b66"/>
+<path d="M995 280l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M1035 280l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<text x="1128" y="291" font-size="17" fill="#f6f3ea" text-anchor="middle">12/18</text>
+<text x="221" y="326" font-size="15" fill="#b2b4c0" text-anchor="start">Direct</text>
+<circle cx="340" cy="321" r="8" fill="#ff9b66"/>
+<path d="M375 316l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="420" cy="321" r="8" fill="#ff9b66"/>
+<circle cx="460" cy="321" r="8" fill="#ff9b66"/>
+<circle cx="500" cy="321" r="8" fill="#ff9b66"/>
+<circle cx="540" cy="321" r="8" fill="#ff9b66"/>
+<circle cx="600" cy="321" r="8" fill="#ff9b66"/>
+<circle cx="640" cy="321" r="8" fill="#ff9b66"/>
+<path d="M675 316l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="720" cy="321" r="8" fill="#ff9b66"/>
+<circle cx="760" cy="321" r="8" fill="#ff9b66"/>
+<circle cx="800" cy="321" r="8" fill="#ff9b66"/>
+<circle cx="840" cy="321" r="8" fill="#ff9b66"/>
+<circle cx="880" cy="321" r="8" fill="#ff9b66"/>
+<circle cx="920" cy="321" r="8" fill="#ff9b66"/>
+<circle cx="960" cy="321" r="8" fill="#ff9b66"/>
+<path d="M995 316l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M1035 316l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<text x="1128" y="327" font-size="17" fill="#f6f3ea" text-anchor="middle">14/18</text>
+<path d="M30 352h1130" stroke="#33353a"/>
+<text x="30" y="404" font-size="17" fill="#f6f3ea" text-anchor="start">Qwen3.5 2B · Q4</text>
+<text x="221" y="388" font-size="15" fill="#b2b4c0" text-anchor="start">Standard</text>
+<circle cx="340" cy="383" r="8" fill="#ff9b66"/>
+<path d="M375 378l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="420" cy="383" r="8" fill="#ff9b66"/>
+<circle cx="460" cy="383" r="8" fill="#ff9b66"/>
+<circle cx="500" cy="383" r="8" fill="#ff9b66"/>
+<circle cx="540" cy="383" r="8" fill="#ff9b66"/>
+<circle cx="600" cy="383" r="8" fill="#ff9b66"/>
+<circle cx="640" cy="383" r="8" fill="#ff9b66"/>
+<path d="M675 378l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="720" cy="383" r="8" fill="#ff9b66"/>
+<circle cx="760" cy="383" r="8" fill="#ff9b66"/>
+<path d="M795 378l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M835 378l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="880" cy="383" r="8" fill="#ff9b66"/>
+<circle cx="920" cy="383" r="8" fill="#ff9b66"/>
+<circle cx="960" cy="383" r="8" fill="#ff9b66"/>
+<path d="M995 378l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M1035 378l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<text x="1128" y="389" font-size="17" fill="#f6f3ea" text-anchor="middle">12/18</text>
+<text x="221" y="424" font-size="15" fill="#b2b4c0" text-anchor="start">Direct</text>
+<circle cx="340" cy="419" r="8" fill="#ff9b66"/>
+<circle cx="380" cy="419" r="8" fill="#ff9b66"/>
+<circle cx="420" cy="419" r="8" fill="#ff9b66"/>
+<circle cx="460" cy="419" r="8" fill="#ff9b66"/>
+<circle cx="500" cy="419" r="8" fill="#ff9b66"/>
+<circle cx="540" cy="419" r="8" fill="#ff9b66"/>
+<circle cx="600" cy="419" r="8" fill="#ff9b66"/>
+<path d="M635 414l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M675 414l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="720" cy="419" r="8" fill="#ff9b66"/>
+<circle cx="760" cy="419" r="8" fill="#ff9b66"/>
+<path d="M795 414l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M835 414l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="880" cy="419" r="8" fill="#ff9b66"/>
+<circle cx="920" cy="419" r="8" fill="#ff9b66"/>
+<path d="M955 414l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="1000" cy="419" r="8" fill="#ff9b66"/>
+<path d="M1035 414l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<text x="1128" y="425" font-size="17" fill="#f6f3ea" text-anchor="middle">12/18</text>
+<path d="M30 450h1130" stroke="#33353a"/>
+<text x="30" y="502" font-size="17" fill="#f6f3ea" text-anchor="start">Qwen3 0.6B · Q4</text>
+<text x="221" y="486" font-size="15" fill="#b2b4c0" text-anchor="start">Standard</text>
+<circle cx="340" cy="481" r="8" fill="#ff9b66"/>
+<path d="M375 476l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="420" cy="481" r="8" fill="#ff9b66"/>
+<path d="M455 476l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="500" cy="481" r="8" fill="#ff9b66"/>
+<path d="M535 476l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M595 476l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M635 476l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M675 476l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M715 476l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M755 476l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M795 476l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M835 476l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="880" cy="481" r="8" fill="#ff9b66"/>
+<path d="M915 476l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="960" cy="481" r="8" fill="#ff9b66"/>
+<path d="M995 476l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="1040" cy="481" r="8" fill="#ff9b66"/>
+<text x="1128" y="487" font-size="17" fill="#f6f3ea" text-anchor="middle">6/18</text>
+<text x="221" y="522" font-size="15" fill="#b2b4c0" text-anchor="start">Direct</text>
+<path d="M335 512l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M375 512l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="420" cy="517" r="8" fill="#ff9b66"/>
+<path d="M455 512l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="500" cy="517" r="8" fill="#ff9b66"/>
+<circle cx="540" cy="517" r="8" fill="#ff9b66"/>
+<path d="M595 512l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M635 512l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M675 512l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="720" cy="517" r="8" fill="#ff9b66"/>
+<path d="M755 512l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M795 512l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="840" cy="517" r="8" fill="#ff9b66"/>
+<circle cx="880" cy="517" r="8" fill="#ff9b66"/>
+<path d="M915 512l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="960" cy="517" r="8" fill="#ff9b66"/>
+<path d="M995 512l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="1040" cy="517" r="8" fill="#ff9b66"/>
+<text x="1128" y="523" font-size="17" fill="#f6f3ea" text-anchor="middle">8/18</text>
+<path d="M30 548h1130" stroke="#33353a"/>
+<text x="30" y="600" font-size="17" fill="#f6f3ea" text-anchor="start">Qwen3 0.6B · Q8</text>
+<text x="221" y="584" font-size="15" fill="#b2b4c0" text-anchor="start">Standard</text>
+<circle cx="340" cy="579" r="8" fill="#ff9b66"/>
+<path d="M375 574l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="420" cy="579" r="8" fill="#ff9b66"/>
+<path d="M455 574l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="500" cy="579" r="8" fill="#ff9b66"/>
+<circle cx="540" cy="579" r="8" fill="#ff9b66"/>
+<path d="M595 574l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M635 574l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M675 574l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M715 574l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M755 574l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M795 574l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M835 574l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="880" cy="579" r="8" fill="#ff9b66"/>
+<path d="M915 574l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="960" cy="579" r="8" fill="#ff9b66"/>
+<path d="M995 574l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M1035 574l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<text x="1128" y="585" font-size="17" fill="#f6f3ea" text-anchor="middle">6/18</text>
+<text x="221" y="620" font-size="15" fill="#b2b4c0" text-anchor="start">Direct</text>
+<circle cx="340" cy="615" r="8" fill="#ff9b66"/>
+<path d="M375 610l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="420" cy="615" r="8" fill="#ff9b66"/>
+<path d="M455 610l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M495 610l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="540" cy="615" r="8" fill="#ff9b66"/>
+<path d="M595 610l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M635 610l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M675 610l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="720" cy="615" r="8" fill="#ff9b66"/>
+<circle cx="760" cy="615" r="8" fill="#ff9b66"/>
+<path d="M795 610l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<path d="M835 610l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="880" cy="615" r="8" fill="#ff9b66"/>
+<path d="M915 610l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="960" cy="615" r="8" fill="#ff9b66"/>
+<path d="M995 610l10 10m0 -10l-10 10" stroke="#979eac" stroke-width="2.5"/>
+<circle cx="1040" cy="615" r="8" fill="#ff9b66"/>
+<text x="1128" y="621" font-size="17" fill="#f6f3ea" text-anchor="middle">8/18</text>
+<text x="30" y="689" font-size="15" fill="#b2b4c0" text-anchor="start">Dot = pass     × = miss     ·     Task order follows the checks and additional_checks arrays in local-results.json.</text>
+</g></svg>
